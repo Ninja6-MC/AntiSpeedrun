@@ -186,7 +186,7 @@ public final class ItemProgressionListener implements Listener {
      * is a delay rather than a denial, and it is the cost R-12 asked for when it prescribed this
      * fix. Scoping the delay to the refused player is not possible through this API.
      */
-    private static final int REFUSED_PICKUP_DELAY_TICKS = 40;
+    static final int REFUSED_PICKUP_DELAY_TICKS = 40;
 
     /**
      * Inventory views whose top half hands a player's own item straight back rather than keeping
@@ -220,7 +220,7 @@ public final class ItemProgressionListener implements Listener {
      * they hold their contents, a hopper can pull those contents into somebody else's inventory,
      * and #9 names them as containers. A furnace input slot is a chest slot that happens to smelt.
      */
-    private static final Set<InventoryType> PASS_THROUGH_VIEWS = EnumSet.of(
+    static final Set<InventoryType> PASS_THROUGH_VIEWS = EnumSet.of(
             InventoryType.CRAFTING,
             InventoryType.WORKBENCH,
             InventoryType.ANVIL,
@@ -610,7 +610,7 @@ public final class ItemProgressionListener implements Listener {
      * item use, so that {@link #refuseBundle} can refuse a spray through the same spine as a click
      * without also refusing the block the player clicked.
      */
-    private record ItemUseDenial(PlayerInteractEvent event) implements Cancellable {
+    record ItemUseDenial(PlayerInteractEvent event) implements Cancellable {
 
         @Override
         public boolean isCancelled() {

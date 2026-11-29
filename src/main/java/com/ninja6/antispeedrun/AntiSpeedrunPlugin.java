@@ -37,6 +37,7 @@ import com.ninja6.antispeedrun.listeners.BossCombatListener;
 import com.ninja6.antispeedrun.listeners.EyeThrowListener;
 import com.ninja6.antispeedrun.listeners.BrewingCreditListener;
 import com.ninja6.antispeedrun.listeners.FurnaceLoaderListener;
+import com.ninja6.antispeedrun.listeners.CustomItemGateListener;
 import com.ninja6.antispeedrun.listeners.ItemProgressionListener;
 import com.ninja6.antispeedrun.listeners.WitherCreditListener;
 import com.ninja6.antispeedrun.listeners.DragonFightCreditListener;
@@ -324,6 +325,7 @@ public final class AntiSpeedrunPlugin extends JavaPlugin {
         // bypasses() on every pickup and every container click, and captures itemGateSnapshot(),
         // whose table is compiled by applyConfiguration() above. Both are in place by this line.
         getServer().getPluginManager().registerEvents(new ItemProgressionListener(this), this);
+        getServer().getPluginManager().registerEvents(new CustomItemGateListener(this), this);
 
         // Which trim structures each player has explored (#18). Read before any trim lock exists,
         // so a Crafter whose owner is offline works from the first tick, and so the Ancient City,

@@ -238,4 +238,24 @@ class CustomGatesConfigTest {
         assertSame(Restriction.PICKUP, Restriction.valueOf("PICKUP"));
         assertEquals("withdraw", Restriction.WITHDRAW.configName());
     }
+
+    @Test
+    @DisplayName("the rejection message defaults, is kept as written, and falls back when malformed")
+    void rejectionMessage() throws Exception {
+        assertEquals(CustomGates.DEFAULT_REJECTION, CustomGates.DISABLED.rejectionMessage());
+        assertEquals(CustomGates.DEFAULT_REJECTION, load(enabled(rules("relic",
+                Map.of("pdc-key", "x:y", "permission", "p")))).customGates().rejectionMessage());
+
+        PluginConfig written = load(Map.of("enabled", true, "rejection-message", "<gold>No {ACTION} for {ITEM}.",
+                "rules", rules("relic", Map.of("pdc-key", "x:y", "permission", "p"))));
+        assertEquals("<gold>No {ACTION} for {ITEM}.", written.customGates().rejectionMessage());
+        assertEquals(List.of(), customWarnings(written));
+
+        PluginConfig legacy = load(Map.of("enabled", true, "rejection-message", "\u00a7cNo.",
+                "rules", rules("relic", Map.of("pdc-key", "x:y", "permission", "p"))));
+        assertEquals(CustomGates.DEFAULT_REJECTION, legacy.customGates().rejectionMessage());
+        assertTrue(legacy.warnings().stream().anyMatch(w -> w.contains("custom-gates.rejection-message")),
+                legacy.warnings().toString());
+        assertEquals(1, legacy.customGates().rules().size(), "a bad message does not drop the rules");
+    }
 }
