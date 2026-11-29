@@ -61,6 +61,8 @@ import com.ninja6.antispeedrun.storage.PersonalCredit;
  * @param bossScaling          section 6, multi-dragon boss combat scaling
  * @param antiCheese           section 7, anti-cheese engine
  * @param villagerProgression  section 8, villager progression
+ * @param potionProgression    the optional personal brewing gate
+ * @param customGates          permission gates for custom items and blocks; off by default
  * @param warnings             every recoverable problem found while parsing; empty for a clean
  *                             load. Callers log these; they are not errors.
  *                             <p>The order is <strong>parse order, not document order</strong>,
@@ -86,6 +88,7 @@ public record PluginConfig(
         AntiCheese antiCheese,
         VillagerProgression villagerProgression,
         PotionProgression potionProgression,
+        CustomGates customGates,
         List<String> warnings) {
 
     /** Canonical compact constructor: defensively copies the only collection held directly. */
@@ -101,7 +104,19 @@ public record PluginConfig(
         Objects.requireNonNull(antiCheese, "antiCheese");
         Objects.requireNonNull(villagerProgression, "villagerProgression");
         Objects.requireNonNull(potionProgression, "potionProgression");
+        Objects.requireNonNull(customGates, "customGates");
         warnings = List.copyOf(warnings);
+    }
+
+    /** Compatibility constructor for callers that predate custom gates, which stay off. */
+    public PluginConfig(Profile profile, DimensionGates dimensionGates, ItemProgression itemProgression,
+                        TrimProgression trimProgression, IdleReminder idleReminder, ProgressCard progressCard,
+                        JourneyBook journeyBook, BossScaling bossScaling, AntiCheese antiCheese,
+                        VillagerProgression villagerProgression, PotionProgression potionProgression,
+                        List<String> warnings) {
+        this(profile, dimensionGates, itemProgression, trimProgression, idleReminder, progressCard,
+                journeyBook, bossScaling, antiCheese, villagerProgression, potionProgression,
+                CustomGates.DISABLED, warnings);
     }
 
     /** Compatibility constructor for callers using only the original sections. */
@@ -203,7 +218,7 @@ public record PluginConfig(
         ConfigReader r = new ConfigReader(root, "", warnings);
         r.expect(VERSION_KEY, "profile", "dimension-gates", "item-progression", "trim-progression",
                 "idle-reminder", "progress-card", "journey-book", "boss-scaling", "anti-cheese",
-                "villager-progression", "potion-progression");
+                "villager-progression", "potion-progression", "custom-gates");
 
         Profile profile = r.enumValue("profile", Profile.class, Profile.CORE);
         DimensionGates dimensionGates = parseDimensionGates(r.child("dimension-gates"));
@@ -222,7 +237,8 @@ public record PluginConfig(
 
         return new PluginConfig(profile, dimensionGates, itemProgression, trimProgression,
                 idleReminder, progressCard, journeyBook, bossScaling, antiCheese,
-                villagerProgression, parsePotionProgression(r.child("potion-progression")), warnings);
+                villagerProgression, parsePotionProgression(r.child("potion-progression")),
+                CustomGates.parse(r.child("custom-gates")), warnings);
     }
 
     /**

@@ -113,6 +113,13 @@ final class PluginYml {
         return granted;
     }
 
+    /** The {@code default:} a permission node declares, as written; null when it declares none. */
+    static Object defaultOf(String node) {
+        Object declaration = section("permissions").get(node);
+        assertTrue(declaration instanceof Map<?, ?>, "plugin.yml must declare \"" + node + "\"");
+        return ((Map<?, ?>) declaration).get("default");
+    }
+
     /**
      * Every node {@code node} grants, transitively.
      *

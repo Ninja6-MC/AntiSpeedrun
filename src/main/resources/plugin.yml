@@ -84,17 +84,23 @@ permissions:
   # trying to verify that the gates work at all. Granting the ability to hand out a
   # bypass (antispeedrun.admin.bypass) is a separate thing from holding one.
   antispeedrun.bypass:
-    description: Bypasses all dimension gates, item progression locks, and anti-cheese restrictions
+    description: Bypasses all dimension gates, item progression locks, custom item gates, and anti-cheese restrictions
     default: false
     children:
       antispeedrun.bypass.gates: true
       antispeedrun.bypass.items: true
+      antispeedrun.bypass.custom: true
       antispeedrun.bypass.anticheese: true
   antispeedrun.bypass.gates:
     description: Bypasses dimension progression gates (Nether/End foot, vehicle, and stasis access)
     default: false
   antispeedrun.bypass.items:
     description: Bypasses item pickup, dispenser, and container restrictions
+    default: false
+  # Separate from bypass.items: a material-tier bypass does not exempt anyone from the
+  # permission a custom-gates rule requires.
+  antispeedrun.bypass.custom:
+    description: Bypasses custom-gates rules for custom items and blocks
     default: false
   antispeedrun.bypass.anticheese:
     description: Bypasses anti-cheese restrictions (boss combat and early Eye of Ender throws)
