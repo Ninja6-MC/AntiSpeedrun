@@ -38,8 +38,14 @@ import com.ninja6.antispeedrun.logging.LogLine;
  * @param enabled whether custom gates apply; default {@code false}, and {@code false} when the
  *                section is absent
  * @param rules   the configured rules in document order; empty when the section has a problem
+ * @param rejectionMessage MiniMessage shown when a rule refuses a player; {@code {ITEM}} is the
+ *                item's name and {@code {ACTION}} what was refused
  */
-public record CustomGates(boolean enabled, List<Rule> rules) {
+public record CustomGates(boolean enabled, List<Rule> rules, String rejectionMessage) {
+
+    /** The shipped {@code rejection-message}. */
+    public static final String DEFAULT_REJECTION =
+            "<red>🔒 You do not have permission to {ACTION} <yellow>{ITEM}<red>.";
 
     /** The section as it reads when absent from {@code config.yml}. */
     public static final CustomGates DISABLED = new CustomGates(false, List.of());
@@ -62,6 +68,12 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
 
     public CustomGates {
         rules = List.copyOf(rules);
+        Objects.requireNonNull(rejectionMessage, "rejectionMessage");
+    }
+
+    /** A section with the shipped {@link #DEFAULT_REJECTION}. */
+    public CustomGates(boolean enabled, List<Rule> rules) {
+        this(enabled, rules, DEFAULT_REJECTION);
     }
 
     /** The action a rule can restrict. Each listener that enforces one names it here. */
@@ -142,8 +154,10 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
     // -------------------------------------------------------------------------------------------
 
     static CustomGates parse(ConfigReader r) throws ConfigLoadException {
-        r.expect("enabled", "rules");
+        r.expect("enabled", "rules", "rejection-message");
         boolean enabled = r.bool("enabled", false);
+        // Not r.string: the listener deserialises it as MiniMessage on a region thread.
+        String rejection = r.miniMessage("rejection-message", DEFAULT_REJECTION);
 
         List<String> problems = new ArrayList<>();
         List<Rule> parsed = new ArrayList<>();
@@ -182,12 +196,12 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
                 r.note(problem + ". Ignored because custom-gates is disabled; enabling it with "
                         + "this unchanged will stop the load.");
             }
-            return new CustomGates(false, List.of());
+            return new CustomGates(false, List.of(), rejection);
         }
         if (enabled && parsed.isEmpty()) {
             r.note("enabled is true but no rules are declared, so no custom item or block is gated.");
         }
-        return new CustomGates(enabled, parsed);
+        return new CustomGates(enabled, parsed, rejection);
     }
 
     /** Parses one rule, recording each problem against its id. Null when any problem was found. */
