@@ -50,6 +50,7 @@ import com.ninja6.antispeedrun.listeners.OuterEndBoundaryListener;
 import com.ninja6.antispeedrun.listeners.PersonalCreditListener;
 import com.ninja6.antispeedrun.listeners.PotionProgressionListener;
 import com.ninja6.antispeedrun.listeners.PlacedBlockListener;
+import com.ninja6.antispeedrun.listeners.CustomBlockListener;
 import com.ninja6.antispeedrun.listeners.PlayerIdleListener;
 import com.ninja6.antispeedrun.listeners.ProgressionGateListener;
 import com.ninja6.antispeedrun.listeners.RefusedArrivals;
@@ -73,6 +74,7 @@ import com.ninja6.antispeedrun.storage.PersonalCreditStore;
 import com.ninja6.antispeedrun.storage.DragonContributorStore;
 import com.ninja6.antispeedrun.storage.RespawnCooldownStore;
 import com.ninja6.antispeedrun.storage.PlacedBlockRegistry;
+import com.ninja6.antispeedrun.storage.CustomBlockRegistry;
 import com.ninja6.antispeedrun.storage.PlayerAnnouncedUnlockStore;
 import com.ninja6.antispeedrun.storage.ReinforcedFightStore;
 import com.ninja6.antispeedrun.storage.StateVersionException;
@@ -384,6 +386,11 @@ public final class AntiSpeedrunPlugin extends JavaPlugin {
         // file and nothing to load; it records from the first placement on.
         this.placedBlocks = new PlacedBlockRegistry(this);
         getServer().getPluginManager().registerEvents(new PlacedBlockListener(placedBlocks), this);
+
+        // The custom block record and its gates (#311). Like the placed-block registry, its state is
+        // the chunks' own containers. The rules are read from the live configuration on every check.
+        getServer().getPluginManager().registerEvents(new CustomBlockListener(
+                new CustomBlockRegistry(this), () -> configuration().customGates()), this);
 
         // The personal credit recorder (#213). Always registered: what counts is the lookup's
         // decision, and loot credits carry their source so that decision can change at any time.
