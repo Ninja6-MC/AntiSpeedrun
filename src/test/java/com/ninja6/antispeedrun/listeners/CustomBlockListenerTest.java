@@ -27,6 +27,7 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.PistonMoveReaction;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -168,6 +169,8 @@ class CustomBlockListenerTest {
             case "isEmpty" -> type(at) == Material.AIR;
             case "isLiquid" -> type(at) == Material.WATER || type(at) == Material.LAVA;
             case "getRelative" -> block(at.plus((BlockFace) args[0]));
+            case "getPistonMoveReaction" -> type(at) == Material.WHITE_CARPET ? PistonMoveReaction.BREAK
+                    : PistonMoveReaction.MOVE;
             case "getLocation" -> new Location(world, at.x(), at.y(), at.z());
             default -> throw new AssertionError(method.getName());
         });
@@ -465,6 +468,31 @@ class CustomBlockListenerTest {
         assertNull(recorded(1, 64, 0));
         assertEquals(List.of("gem"), recorded(2, 64, 0).rules());
         assertEquals(List.of("gem"), recorded(3, 64, 0).rules(), "the destroyed block's entry is gone");
+    }
+
+    @Test
+    @DisplayName("a block the piston destroys loses its entry instead of passing it on")
+    void pistonDestroys() {
+        // A custom carpet in front of the head, a vanilla carpet of the same colour beyond it.
+        blocks.put(new Pos(1, 64, 0), Material.WHITE_CARPET);
+        listener.onPlaced(new BlockPlaceEvent(block(1, 64, 0), state(block(1, 64, 0)), block(1, 63, 0),
+                custom(Material.WHITE_CARPET, "gem"), player(), true, EquipmentSlot.HAND));
+        blocks.put(new Pos(2, 64, 0), Material.WHITE_CARPET);
+        listener.onPistonExtend(new BlockPistonExtendEvent(block(0, 64, 0), List.of(block(1, 64, 0)),
+                BlockFace.EAST));
+        assertNull(recorded(1, 64, 0));
+        assertNull(recorded(2, 64, 0), "the vanilla carpet beyond is not restricted");
+
+        // Pushed and destroyed together: the stone moves on, the carpet in its way is dropped.
+        putGem(5, 64, 0);
+        blocks.put(new Pos(6, 64, 0), Material.WHITE_CARPET);
+        listener.onPlaced(new BlockPlaceEvent(block(6, 64, 0), state(block(6, 64, 0)), block(6, 63, 0),
+                custom(Material.WHITE_CARPET, "lamp"), player(), true, EquipmentSlot.HAND));
+        listener.onPistonExtend(new BlockPistonExtendEvent(block(4, 64, 0),
+                List.of(block(5, 64, 0), block(6, 64, 0)), BlockFace.EAST));
+        assertNull(recorded(5, 64, 0));
+        assertEquals(List.of("gem"), recorded(6, 64, 0).rules());
+        assertNull(recorded(7, 64, 0));
     }
 
     @Test

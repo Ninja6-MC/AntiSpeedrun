@@ -115,15 +115,15 @@ public final class CustomBlockRegistry {
     }
 
     /**
-     * Records a piston moving {@code moved} one block along {@code direction}: each recorded entry
-     * goes with its block, and every source and destination is cleared first. Clearing the
-     * destinations matters for the one in front of the line, which held a block the piston destroyed.
+     * Records a piston moving {@code moved} one block along {@code direction} and destroying
+     * {@code destroyed}: each moved block's entry goes with it, and every source, destination and
+     * destroyed block is cleared first. A destroyed block's entry is dropped, never carried.
      *
      * <p>A piston's blocks always lie in chunks its own region owns. Were one not to, its entry could
      * not be read here; the move would clear it and carry nothing, which leaves the block
      * unrestricted rather than restricting a block that did not come from a custom item.
      */
-    public void move(World world, List<Block> moved, BlockFace direction) {
+    public void move(World world, List<Block> moved, List<Block> destroyed, BlockFace direction) {
         Objects.requireNonNull(world, "world");
         int dx = direction.getModX();
         int dy = direction.getModY();
@@ -143,6 +143,9 @@ public final class CustomBlockRegistry {
         }
         List<Position> cleared = new ArrayList<>(sources);
         cleared.addAll(PlacedBlockLedger.destinations(sources, dx, dy, dz));
+        for (Block block : destroyed) {
+            cleared.add(PlacedBlockRegistry.position(block));
+        }
         update(world, cleared, carried);
     }
 

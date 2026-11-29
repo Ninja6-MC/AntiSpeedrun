@@ -11,7 +11,9 @@ import java.util.function.Supplier;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.BlockState;
+import org.bukkit.block.PistonMoveReaction;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -337,16 +339,15 @@ public final class CustomBlockListener implements Listener {
     }
 
     /**
-     * A piston pushing. With nothing to push, its head still destroys a replaceable block in front,
+     * A piston pushing. With nothing listed, its head still destroys a replaceable block in front,
      * so that position is cleared.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPistonExtend(BlockPistonExtendEvent event) {
-        World world = event.getBlock().getWorld();
         if (event.getBlocks().isEmpty()) {
             registry.clear(event.getBlock().getRelative(event.getDirection()));
         } else {
-            registry.move(world, event.getBlocks(), event.getDirection());
+            piston(event.getBlock().getWorld(), event.getBlocks(), event.getDirection());
         }
     }
 
@@ -356,8 +357,22 @@ public final class CustomBlockListener implements Listener {
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onPistonRetract(BlockPistonRetractEvent event) {
         if (!event.getBlocks().isEmpty()) {
-            registry.move(event.getBlock().getWorld(), event.getBlocks(), event.getDirection());
+            piston(event.getBlock().getWorld(), event.getBlocks(), event.getDirection());
         }
+    }
+
+    /**
+     * A piston event's blocks hold both what it moves and what it destroys (the server appends its
+     * destroy list to its push list). A block whose move reaction is {@code BREAK} is destroyed,
+     * so its entry is dropped rather than carried onto whatever lies beyond it.
+     */
+    private void piston(World world, List<Block> listed, BlockFace direction) {
+        List<Block> moved = new ArrayList<>(listed.size());
+        List<Block> destroyed = new ArrayList<>();
+        for (Block block : listed) {
+            (block.getPistonMoveReaction() == PistonMoveReaction.BREAK ? destroyed : moved).add(block);
+        }
+        registry.move(world, moved, destroyed, direction);
     }
 
     private void clearAll(World world, List<Block> blocks) {
