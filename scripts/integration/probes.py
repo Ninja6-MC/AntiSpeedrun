@@ -17,6 +17,20 @@ from harness import ProbeError
 OVERWORLD = "minecraft:overworld"
 NETHER = "minecraft:the_nether"
 END = "minecraft:the_end"
+SPAWN_RULE = re.compile(r"Gamerule spawn_mobs is currently set to: (?P<value>\w+)")
+
+
+def disable_natural_spawning(server):
+    """Turns natural mob spawning off in every dimension and confirms each one took it.
+
+    Gamerules are per world here. A mob that wanders into an arena or follows the player
+    through a portal turns a passing probe into a failure, and no probe needs a natural spawn.
+    """
+    for dimension in (OVERWORLD, NETHER, END):
+        server.command(f"execute in {dimension} run gamerule spawn_mobs false")
+        value = server.query(f"execute in {dimension} run gamerule spawn_mobs", SPAWN_RULE.pattern).group("value")
+        if value != "false":
+            raise ProbeError(f"spawn_mobs is {value} in {dimension} after turning it off")
 
 # Checks that fail today because of an open bug, keyed by issue number. Such a check is still
 # run and recorded, as "known-failure", but does not fail the run. Once it passes, the issue is
@@ -137,7 +151,10 @@ class Probes:
         time.sleep(1.5)
 
     def arena(self, dimension, x, y, z, half=12, height=30):
-        """A hollow obsidian box with its floor at y - 1, lit so nothing spawns inside it."""
+        """A hollow obsidian box with its floor at y - 1, lit inside.
+
+        Light does not stop Nether spawns; the run turns natural spawning off instead.
+        """
         self.run(f"execute in {dimension} run forceload add {x - half} {z - half} {x + half} {z + half}")
         box = (f"{x - half} {y - 1} {z - half} {x + half} {y + height} {z + half}")
         for _ in range(40):
