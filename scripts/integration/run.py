@@ -41,7 +41,7 @@ import shulkers  # noqa: E402
 import evokers  # noqa: E402
 import towers  # noqa: E402
 import presentation  # noqa: E402
-from probes import Probes, Results  # noqa: E402
+from probes import Probes, Results, disable_natural_spawning  # noqa: E402
 
 USER_AGENT = "AntiSpeedrun-CI/1.0 (+https://github.com/Ninja6-MC/AntiSpeedrun)"
 # Pinned by version and SHA-256, as Hangar publishes them. Test servers only.
@@ -178,6 +178,8 @@ def main(argv=None):
             server.wait_started(args.boot_timeout)
             summary["seed"] = int(server.query("seed", r"Seed: \[(-?\d+)\]").group(1))
             results.note(f"Gameplay world seed: {summary['seed']} (requested {args.seed}).")
+            disable_natural_spawning(server)
+            results.note("Natural mob spawning is off in every dimension.")
             # CORE ships both optional progression systems off; these probes exercise them.
             Probes(server, None, PLAYER, results).reload(enable_progression_fixture)
             with client:

@@ -39,6 +39,7 @@ CREDITED = {
 CREDIT_REPLY = r"Granted |Revoked |already held |held none of |No player named"
 LOCKED_NETHER = "Nether is locked"
 NETHER_OPEN = "The Nether is now open"
+PLUGIN_WARNING = r"(?:WARN|WARNING)\]:? \[AntiSpeedrun\]"
 LOCKED_ITEM = "cannot pick up"
 
 # The overworld box every gate fixture lives in, and a small one in the Nether to land in.
@@ -191,6 +192,10 @@ class GateProbes(Probes):
         final, moves = self.settle(mark)
         told, lines = self.heard(LOCKED_NETHER)
         detail = f"ended in {final}, world changes {moves}, told {lines[-3:] if lines else []}"
+        # A refused arrival that is not sent back says why only in a plugin warning.
+        warnings = self.server.lines_since(mark, PLUGIN_WARNING)
+        if warnings:
+            detail += f", plugin warnings {warnings[-3:]}"
         if expect_through:
             self.results.check(rule, f"{label} reaches the Nether", final == "NETHER", detail)
         else:
