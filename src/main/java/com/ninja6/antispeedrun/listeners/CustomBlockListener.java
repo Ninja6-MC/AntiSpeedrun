@@ -72,7 +72,9 @@ import net.kyori.adventure.text.format.NamedTextColor;
  * entry: a player break, a physics destroy ({@code BlockDestroyEvent}, which covers lost support and
  * the other half of a door or bed), explosions that destroy what they list, burning, fluid flowing
  * into the block, entity changes (falling blocks, endermen, withers, silverfish), leaf decay and TNT
- * priming. A placement over a recorded block replaces its entry. Pistons carry entries with their
+ * priming. A placement over a recorded block replaces its entry, and needs the {@code break}
+ * permission for it. A player's tool turning a recorded block into another (waxing, stripping,
+ * tilling) needs the {@code use} permission and keeps the entry on the new material. Pistons carry entries with their
  * blocks, and a dragon egg's teleport carries its entry.
  *
  * <p>Each entry also holds the material its block had when recorded. A block found with any other
@@ -116,9 +118,24 @@ public final class CustomBlockListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPlace(BlockPlaceEvent event) {
         List<Rule> rules = matches(event.getItemInHand());
-        if (refuse(event.getPlayer(), rules, Restriction.PLACE)) {
+        if (refuse(event.getPlayer(), rules, Restriction.PLACE)
+                || refuse(event.getPlayer(), replacedRules(event), Restriction.BREAK)) {
             event.setCancelled(true);
         }
+    }
+
+    /**
+     * The live rules of a recorded block the placement replaces, such as a custom snow layer or
+     * vine. The world already holds the placed block, so the entry is checked against the replaced
+     * state's material rather than through {@link #rulesAt}.
+     */
+    private List<Rule> replacedRules(BlockPlaceEvent event) {
+        Entry entry = registry.get(event.getBlock());
+        if (entry == null
+                || !entry.material().equals(materialKey(event.getBlockReplacedState().getType()))) {
+            return List.of();
+        }
+        return resolve(entry, gates.get());
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -147,6 +164,20 @@ public final class CustomBlockListener implements Listener {
                 // a plain custom block is not a refusal worth a message.
                 tell(event.getPlayer(), Restriction.USE);
             }
+        }
+    }
+
+    /**
+     * A player changing a recorded block's material with the item in hand: waxing or scraping
+     * copper, stripping a log, tilling, flattening a path. The item use is not covered by
+     * {@link #onInteract}, so the change is gated here as using the block. A permitted change keeps
+     * the entry on the new material (see {@link #onEntityChange}), so the block stays gated.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onChange(EntityChangeBlockEvent event) {
+        if (event.getEntity() instanceof Player player && event.getTo() != event.getBlock().getType()
+                && refuse(player, rulesAt(event.getBlock()), Restriction.USE)) {
+            event.setCancelled(true);
         }
     }
 
@@ -319,13 +350,27 @@ public final class CustomBlockListener implements Listener {
     /**
      * An entity turning the block into another material: a block starting to fall, an enderman
      * taking it, a wither or silverfish breaking it, a falling block landing. A change that keeps
-     * the material, such as redstone ore lighting up, keeps the entry.
+     * the material, such as redstone ore lighting up, keeps the entry. A player turning the block
+     * into another block with a tool keeps the entry too, moved onto the new material.
      */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onEntityChange(EntityChangeBlockEvent event) {
-        if (event.getTo() != event.getBlock().getType()) {
-            registry.clear(event.getBlock());
+        Block block = event.getBlock();
+        Material to = event.getTo();
+        if (to == block.getType()) {
+            return;
         }
+        if (event.getEntity() instanceof Player && to != Material.AIR && to != Material.CAVE_AIR
+                && to != Material.VOID_AIR) {
+            Entry entry = registry.get(block);
+            if (entry != null && entry.material().equals(materialKey(block.getType()))) {
+                Position at = PlacedBlockRegistry.position(block);
+                registry.update(block.getWorld(), List.of(at),
+                        Map.of(at, new Entry(materialKey(to), entry.rules())));
+                return;
+            }
+        }
+        registry.clear(block);
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

@@ -181,8 +181,14 @@ class CustomBlockListenerTest {
     }
 
     private BlockState state(Block block) {
+        return state(block, null);
+    }
+
+    /** The state a placement replaced, which had {@code type}. */
+    private BlockState state(Block block, Material type) {
         return proxy(BlockState.class, (self, method, args) -> switch (method.getName()) {
             case "getBlock" -> block;
+            case "getType" -> type;
             default -> throw new AssertionError(method.getName());
         });
     }
@@ -296,7 +302,7 @@ class CustomBlockListenerTest {
         Material before = type(at);
         blocks.put(at, item.getType());
         Block placed = block(at);
-        BlockPlaceEvent event = new BlockPlaceEvent(placed, state(placed), block(x, y - 1, z), item, who,
+        BlockPlaceEvent event = new BlockPlaceEvent(placed, state(placed, before), block(x, y - 1, z), item, who,
                 true, EquipmentSlot.HAND);
         listener.onPlace(event);
         if (event.isCancelled()) {
@@ -361,11 +367,20 @@ class CustomBlockListenerTest {
     }
 
     @Test
-    @DisplayName("a placement over a recorded block replaces its entry")
+    @DisplayName("a placement over a recorded block needs its break permission, and replaces its entry")
     void placementReplaces() {
         putGem(0, 64, 0);
-        place(player(), plain(Material.STONE), 0, 64, 0);
+        assertTrue(place(player(), plain(Material.STONE), 0, 64, 0).isCancelled());
+        assertEquals("minecraft:amethyst_block", recorded(0, 64, 0).material());
+        assertEquals(1, told.size());
+
+        assertFalse(place(player("perm.gem"), plain(Material.STONE), 0, 64, 0).isCancelled());
         assertNull(recorded(0, 64, 0));
+
+        gates = new CustomGates(true, List.of(rule("gem", "gem", Restriction.USE)));
+        putGem(1, 64, 0);
+        assertFalse(place(player(), plain(Material.STONE), 1, 64, 0).isCancelled(),
+                "a rule that does not restrict breaking");
     }
 
     @Test
@@ -578,6 +593,34 @@ class CustomBlockListenerTest {
     }
 
     @Test
+    @DisplayName("a player's tool changing a recorded block needs the use permission and keeps the entry")
+    void toolChange() {
+        putGem(0, 64, 0);
+        EntityChangeBlockEvent refused = new EntityChangeBlockEvent(player(), block(0, 64, 0),
+                data(Material.BUDDING_AMETHYST));
+        listener.onChange(refused);
+        assertTrue(refused.isCancelled());
+        assertEquals(1, told.size());
+
+        EntityChangeBlockEvent allowed = new EntityChangeBlockEvent(player("perm.gem"), block(0, 64, 0),
+                data(Material.BUDDING_AMETHYST));
+        listener.onChange(allowed);
+        assertFalse(allowed.isCancelled());
+        listener.onEntityChange(allowed);
+        blocks.put(new Pos(0, 64, 0), Material.BUDDING_AMETHYST);
+        assertEquals(new Entry("minecraft:budding_amethyst", List.of("gem")), recorded(0, 64, 0));
+        assertTrue(breakBlock(player(), 0, 64, 0).isCancelled(), "the changed block is still gated");
+
+        EntityChangeBlockEvent unrecorded = new EntityChangeBlockEvent(player(), block(5, 64, 0),
+                data(Material.STONE));
+        listener.onChange(unrecorded);
+        assertFalse(unrecorded.isCancelled());
+        listener.onEntityChange(new EntityChangeBlockEvent(player("perm.gem"), block(0, 64, 0),
+                data(Material.AIR)));
+        assertNull(recorded(0, 64, 0), "a player removing the block clears it");
+    }
+
+    @Test
     @DisplayName("fluid flowing into a recorded block clears it; a dragon egg's teleport carries it")
     void flows() {
         putGem(1, 64, 0);
@@ -641,6 +684,6 @@ class CustomBlockListenerTest {
                 assertTrue(handler.ignoreCancelled(), method.getName());
             }
         }
-        assertEquals(15, handlers);
+        assertEquals(16, handlers);
     }
 }
