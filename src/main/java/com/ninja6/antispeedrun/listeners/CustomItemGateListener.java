@@ -6,8 +6,10 @@ import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 
 import org.bukkit.entity.Allay;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.ItemFrame;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Vehicle;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
@@ -17,6 +19,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDispenseArmorEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.entity.EntityDamageEvent.DamageCause;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
@@ -26,9 +29,11 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerAttemptPickupItemEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.PlayerInventory;
 
@@ -56,7 +61,8 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
  * an item's identity matches:
  *
  * <ul>
- *   <li><strong>pickup</strong>: walking over the item, whoever dropped or threw it. There is no
+ *   <li><strong>pickup</strong>: walking over the item, whoever dropped or threw it, and collecting
+ *       it as a stuck arrow or trident. There is no
  *       drop-recall exemption: the rule is a permission, and a player without it may not have the
  *       item back.</li>
  *   <li><strong>withdraw</strong>: every click {@link ItemGateRules#withdrawn} reads as taking from
@@ -65,7 +71,7 @@ import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
  *       workstation result, a trade offer, an armour stand's equipment, a framed item and an
  *       Allay's held item.</li>
  *   <li><strong>use</strong>: a right click with the item in either hand, a right click on an
- *       entity with it, hitting an entity or breaking a block with it in the main hand, and
+ *       entity with it other than a merchant or a vehicle, hitting an entity or breaking a block with it in the main hand, and
  *       equipping it by click, drag or dispenser.</li>
  * </ul>
  *
@@ -140,6 +146,18 @@ public final class CustomItemGateListener implements Listener {
         ItemStack stack = event.getItem().getItemStack();
         if (refuseNested(reader, event.getPlayer(), stack, Restriction.PICKUP, event)) {
             event.getItem().setPickupDelay(ItemProgressionListener.REFUSED_PICKUP_DELAY_TICKS);
+        }
+    }
+
+    /**
+     * A player collecting a stuck arrow or trident, which raises its own event rather than the
+     * ground pickup above. Cancelling leaves the projectile where it is.
+     */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onPickupProjectile(PlayerPickupArrowEvent event) {
+        CustomItemReader reader = reader();
+        if (!reader.isEmpty()) {
+            refuseNested(reader, event.getPlayer(), event.getArrow().getItemStack(), Restriction.PICKUP, event);
         }
     }
 
@@ -322,6 +340,10 @@ public final class CustomItemGateListener implements Listener {
      * A right click on an entity. An Allay handing back what it holds is a withdrawal; handing an
      * item to an Allay or putting one in a frame is parting with it and is allowed; anything else
      * with a protected item in the clicking hand is a use.
+     *
+     * <p>Merchants and vehicles are left alone. The event has no item-only denial, so cancelling it
+     * would also stop trading, mounting a boat, minecart or horse, and opening a chest minecart,
+     * none of which uses the item in hand.
      */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onInteractEntity(PlayerInteractEntityEvent event) {
@@ -342,7 +364,8 @@ public final class CustomItemGateListener implements Listener {
             }
             return;
         }
-        if (!(event.getRightClicked() instanceof ItemFrame)) {
+        Entity clicked = event.getRightClicked();
+        if (!(clicked instanceof ItemFrame || clicked instanceof Merchant || clicked instanceof Vehicle)) {
             refuse(reader, player, held, Restriction.USE, event);
         }
     }
@@ -378,10 +401,15 @@ public final class CustomItemGateListener implements Listener {
         refuse(reader, event.getPlayer(), item, Restriction.USE, new ItemProgressionListener.ItemUseDenial(event));
     }
 
-    /** Hitting an entity with a protected item in the main hand. */
+    /**
+     * Hitting an entity with a protected item in the main hand. Only a melee hit or its sweep: thorns
+     * also names the wearer as the damager, and reflecting damage is not using what they hold.
+     */
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent event) {
-        if (!(event.getDamager() instanceof Player player)) {
+        if (!(event.getDamager() instanceof Player player)
+                || !CustomGateRules.isSwing(event.getCause() == DamageCause.ENTITY_ATTACK,
+                        event.getCause() == DamageCause.ENTITY_SWEEP_ATTACK)) {
             return;
         }
         CustomItemReader reader = reader();

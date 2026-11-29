@@ -63,4 +63,12 @@ public final class CustomGateRules {
     public static boolean rightClickIsUse(boolean clickedBlock, boolean blockItem) {
         return !(clickedBlock && blockItem);
     }
+
+    /**
+     * Whether damage a player dealt was a swing of what they hold: a melee hit or its sweep. Thorns
+     * also names the wearer as the damager and is not a swing.
+     */
+    public static boolean isSwing(boolean meleeHit, boolean sweep) {
+        return meleeHit || sweep;
+    }
 }

@@ -165,6 +165,14 @@ class CustomItemGateTest {
         }
 
         @Test
+        @DisplayName("a melee hit or sweep is a use of the held item; thorns and other damage are not")
+        void swing() {
+            assertTrue(CustomGateRules.isSwing(true, false));
+            assertTrue(CustomGateRules.isSwing(false, true));
+            assertFalse(CustomGateRules.isSwing(false, false));
+        }
+
+        @Test
         @DisplayName("every click that equips names the stack it puts on")
         void equipRoutes() {
             assertSame(TrimLockRules.EquipSource.CURSOR, TrimLockRules.equipSource(SlotType.ARMOR,
@@ -336,6 +344,7 @@ class CustomItemGateTest {
 
         private static final Map<String, EventPriority> PRIORITY = Map.ofEntries(
                 Map.entry("onAttemptPickup", EventPriority.HIGH),
+                Map.entry("onPickupProjectile", EventPriority.HIGH),
                 Map.entry("onInventoryClick", EventPriority.HIGH),
                 Map.entry("onEquipDrag", EventPriority.HIGH),
                 Map.entry("onTradeSelect", EventPriority.HIGH),
