@@ -23,6 +23,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
@@ -71,14 +72,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
  * <p>A stale entry would restrict a vanilla block, so every route that removes a block clears its
  * entry: a player break, a physics destroy ({@code BlockDestroyEvent}, which covers lost support and
  * the other half of a door or bed), explosions that destroy what they list, burning, fluid flowing
- * into the block, entity changes (falling blocks, endermen, withers, silverfish), leaf decay and TNT
- * priming. A placement over a recorded block replaces its entry, and needs the {@code break}
+ * into the block, entity changes (falling blocks, endermen, withers, silverfish), fading (melting
+ * ice and snow, dying coral), leaf decay and TNT priming. A placement over a recorded block replaces its entry, and needs the {@code break}
  * permission for it. A player's tool turning a recorded block into another (waxing, stripping,
  * tilling) needs the {@code use} permission and keeps the entry on the new material. Pistons carry entries with their
  * blocks, and a dragon egg's teleport carries its entry.
  *
  * <p>Each entry also holds the material its block had when recorded. A block found with any other
- * material was replaced by a route nothing here saw (a fade, a form, a spread, a command), so the
+ * material was replaced by a route nothing here saw (a form, a spread, a command), so the
  * entry is ignored and cleared on that check.
  *
  * <h2>Events</h2>
@@ -125,17 +126,22 @@ public final class CustomBlockListener implements Listener {
     }
 
     /**
-     * The live rules of a recorded block the placement replaces, such as a custom snow layer or
-     * vine. The world already holds the placed block, so the entry is checked against the replaced
-     * state's material rather than through {@link #rulesAt}.
+     * The live rules of every recorded block the placement replaces, such as a custom snow layer or
+     * vine, including those under the other parts of a bed or door. The world already holds the
+     * placed blocks, so each entry is checked against its replaced state's material rather than
+     * through {@link #rulesAt}.
      */
     private List<Rule> replacedRules(BlockPlaceEvent event) {
-        Entry entry = registry.get(event.getBlock());
-        if (entry == null
-                || !entry.material().equals(materialKey(event.getBlockReplacedState().getType()))) {
-            return List.of();
+        List<BlockState> replaced = event instanceof BlockMultiPlaceEvent multi
+                ? multi.getReplacedBlockStates() : List.of(event.getBlockReplacedState());
+        List<Rule> rules = new ArrayList<>();
+        for (BlockState state : replaced) {
+            Entry entry = registry.get(state.getBlock());
+            if (entry != null && entry.material().equals(materialKey(state.getType()))) {
+                rules.addAll(resolve(entry, gates.get()));
+            }
         }
-        return resolve(entry, gates.get());
+        return rules;
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -371,6 +377,15 @@ public final class CustomBlockListener implements Listener {
             }
         }
         registry.clear(block);
+    }
+
+    /**
+     * Ice melting, snow melting, coral dying. Without this, a custom ice block that melts and
+     * freezes again would leave its entry matching the new vanilla ice.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFade(BlockFadeEvent event) {
+        registry.clear(event.getBlock());
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

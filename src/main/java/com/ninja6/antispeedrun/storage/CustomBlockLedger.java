@@ -19,9 +19,10 @@ import com.ninja6.antispeedrun.storage.PlacedBlockLedger.Position;
  * recorded and the ids of the {@code custom-gates} rules its item matched. Like the placed-block
  * ledger, nothing is held in memory; every answer is read from the chunk.
  *
- * <p>A chunk whose two halves disagree in length, or that holds an entry that does not decode, is
- * read as holding nothing. The record exists to restrict blocks, so a damaged one errs toward
- * restricting nothing; the next write for that chunk replaces it.
+ * <p>A chunk whose two halves disagree in length, or whose cells are out of order, is read as
+ * holding nothing, and a cell whose entry does not decode reads as nothing recorded. The record
+ * exists to restrict blocks, so damage errs toward restricting nothing; the next write for that
+ * chunk drops whatever is damaged.
  *
  * @param <W> the world handle; {@code org.bukkit.World} in production, anything in tests
  */
@@ -169,7 +170,10 @@ public final class CustomBlockLedger<W> {
             Cells before = read(world, edit.chunkX, edit.chunkZ);
             Map<Integer, String> after = new HashMap<>();
             for (int i = 0; i < before.cells().length; i++) {
-                after.put(before.cells()[i], before.entries().get(i));
+                String entry = before.entries().get(i);
+                if (Entry.decode(entry) != null) {
+                    after.put(before.cells()[i], entry);
+                }
             }
             for (int cell : edit.removed) {
                 after.remove(cell);

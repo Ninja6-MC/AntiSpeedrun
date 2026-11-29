@@ -121,6 +121,12 @@ class CustomBlockLedgerTest {
 
         ledger.update(W, List.of(), Map.of(at(2, 0, 0), LAMP));
         assertEquals(LAMP, ledger.get(W, at(2, 0, 0)));
+
+        chunks.saved.put(W + "0,0", new Cells(new int[] {1, 2}, List.of("garbage", GEM.encode())));
+        assertEquals(GEM, ledger.get(W, at(2, 0, 0)), "only the cell that does not decode is lost");
+        ledger.update(W, List.of(), Map.of(at(3, 0, 0), LAMP));
+        assertEquals(List.of(GEM.encode(), LAMP.encode()), chunks.saved.get(W + "0,0").entries(),
+                "the next write drops it");
     }
 
     @Test

@@ -37,6 +37,7 @@ import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockBurnEvent;
 import org.bukkit.event.block.BlockExplodeEvent;
+import org.bukkit.event.block.BlockFadeEvent;
 import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockMultiPlaceEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
@@ -398,6 +399,20 @@ class CustomBlockListenerTest {
     }
 
     @Test
+    @DisplayName("a bed or door placed over a recorded block with its other part needs the break permission")
+    void multiPlaceOverRecorded() {
+        place(player("perm.gem"), custom(Material.SNOW, "gem"), 0, 64, 1);
+        blocks.put(new Pos(0, 64, 0), Material.RED_BED);
+        blocks.put(new Pos(0, 64, 1), Material.RED_BED);
+        BlockMultiPlaceEvent event = new BlockMultiPlaceEvent(
+                List.of(state(block(0, 64, 0), Material.AIR), state(block(0, 64, 1), Material.SNOW)),
+                block(0, 63, 0), plain(Material.RED_BED), player(), true, EquipmentSlot.HAND);
+        listener.onPlace(event);
+        assertTrue(event.isCancelled());
+        assertEquals("minecraft:snow", recorded(0, 64, 1).material());
+    }
+
+    @Test
     @DisplayName("breaking a recorded block needs the permission, and a break clears its entry")
     void breakGate() {
         putGem(0, 64, 0);
@@ -621,6 +636,15 @@ class CustomBlockListenerTest {
     }
 
     @Test
+    @DisplayName("a recorded block that fades is forgotten, so what forms in its place is vanilla")
+    void fade() {
+        place(player("perm.gem"), custom(Material.ICE, "gem"), 0, 64, 0);
+        assertNotNull(recorded(0, 64, 0));
+        listener.onFade(new BlockFadeEvent(block(0, 64, 0), state(block(0, 64, 0))));
+        assertNull(recorded(0, 64, 0));
+    }
+
+    @Test
     @DisplayName("fluid flowing into a recorded block clears it; a dragon egg's teleport carries it")
     void flows() {
         putGem(1, 64, 0);
@@ -684,6 +708,6 @@ class CustomBlockListenerTest {
                 assertTrue(handler.ignoreCancelled(), method.getName());
             }
         }
-        assertEquals(16, handlers);
+        assertEquals(17, handlers);
     }
 }
