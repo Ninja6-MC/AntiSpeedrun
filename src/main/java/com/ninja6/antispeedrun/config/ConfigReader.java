@@ -777,6 +777,15 @@ final class ConfigReader {
         return raw == null || def.equals(raw);
     }
 
+    /**
+     * The value at {@code key} exactly as the document holds it, with no fallback and no warning: a
+     * mapping reads as a {@code Map}, an absent key as {@code null}. For a section that validates
+     * shapes itself and reports every problem at once, as {@link CustomGates} does.
+     */
+    Object raw(String key) {
+        return section.get(key);
+    }
+
     /** The keys declared on this section, in document order. */
     Set<String> keys() {
         return section.keys();

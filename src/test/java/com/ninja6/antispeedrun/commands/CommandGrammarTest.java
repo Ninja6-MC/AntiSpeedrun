@@ -117,6 +117,19 @@ class CommandGrammarTest {
         }
 
         @Test
+        @DisplayName("antispeedrun.bypass.custom is off by default and granted by antispeedrun.bypass")
+        void customBypassIsAChildOfBypass() {
+            // Custom gates have their own exemption so that the material-gate bypass does not
+            // also let a player past a custom gate, and the reverse. Default false: an op is gated
+            // like anyone else until it is granted, as for every other bypass node.
+            assertTrue(PluginYml.declaredPermissions().contains("antispeedrun.bypass.custom"));
+            assertEquals(Boolean.FALSE, PluginYml.defaultOf("antispeedrun.bypass.custom"));
+            assertTrue(PluginYml.childrenOf("antispeedrun.bypass").contains("antispeedrun.bypass.custom"));
+            assertFalse(PluginYml.childrenOf("antispeedrun.bypass.items")
+                    .contains("antispeedrun.bypass.custom"));
+        }
+
+        @Test
         @DisplayName("the non-administrative subcommands are progress and book, on their commands' nodes")
         void progressIsNotAnAdminSubcommand() {
             // #3's naming decision, asserted rather than left to a comment. /asr progress is a
