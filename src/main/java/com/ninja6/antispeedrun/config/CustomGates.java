@@ -28,7 +28,8 @@ import com.ninja6.antispeedrun.logging.LogLine;
  * <p>Every problem in the section is collected, and they are reported together in one message that
  * names each offending rule: a missing or malformed {@code pdc-key}, a malformed {@code item-model},
  * a blank {@code pdc-value}, a missing or blank {@code permission}, an unknown or empty
- * {@code restrict} entry, and two rules that match the same item. While the section is enabled that
+ * {@code restrict} entry, a value YAML did not read as a string, and two rules that match the same
+ * item. While the section is enabled that
  * is an {@link UnenforceableGateException}, the same arm as an unresolvable advancement: on a reload
  * the running configuration stays live, and at startup the plugin does not enable, because falling
  * back to {@link PluginConfig#defaults()} would switch every custom gate off. While it is disabled
@@ -36,7 +37,7 @@ import com.ninja6.antispeedrun.logging.LogLine;
  *
  * @param enabled whether custom gates apply; default {@code false}, and {@code false} when the
  *                section is absent
- * @param rules   the configured rules in document order; empty when disabled or invalid
+ * @param rules   the configured rules in document order; empty when the section has a problem
  */
 public record CustomGates(boolean enabled, List<Rule> rules) {
 
@@ -200,8 +201,11 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
         r.expect("pdc-key", "pdc-value", "item-model", "permission", "restrict");
         int before = problems.size();
 
-        String pdcKey = scalar(r.raw("pdc-key"));
-        if (pdcKey == null) {
+        Object rawKey = r.raw("pdc-key");
+        String pdcKey = text(rawKey);
+        if (rawKey != null && pdcKey == null) {
+            problems.add(name + ": pdc-key " + notText(rawKey));
+        } else if (pdcKey == null) {
             problems.add(name + ": pdc-key is required, as namespace:key");
         } else if (!PDC_KEY.matcher(pdcKey).matches()) {
             problems.add(name + ": pdc-key \"" + quoted(pdcKey) + "\" is not a namespace:key "
@@ -211,8 +215,10 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
         Optional<String> pdcValue = Optional.empty();
         Object rawValue = r.raw("pdc-value");
         if (rawValue != null) {
-            String value = scalar(rawValue);
-            if (value == null || value.isBlank()) {
+            String value = text(rawValue);
+            if (value == null) {
+                problems.add(name + ": pdc-value " + notText(rawValue));
+            } else if (value.isBlank()) {
                 problems.add(name + ": pdc-value must be a non-blank string; remove it to match "
                         + "any value");
             } else {
@@ -223,8 +229,10 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
         Optional<String> itemModel = Optional.empty();
         Object rawModel = r.raw("item-model");
         if (rawModel != null) {
-            String model = scalar(rawModel);
-            if (model == null || !MODEL_ID.matcher(model).matches()) {
+            String model = text(rawModel);
+            if (model == null) {
+                problems.add(name + ": item-model " + notText(rawModel));
+            } else if (!MODEL_ID.matcher(model).matches()) {
                 problems.add(name + ": item-model \"" + quoted(String.valueOf(rawModel))
                         + "\" is not a namespace:path (lower case, a-z 0-9 . _ - /)");
             } else {
@@ -233,8 +241,11 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
             }
         }
 
-        String permission = scalar(r.raw("permission"));
-        if (permission == null || permission.isBlank()) {
+        Object rawPermission = r.raw("permission");
+        String permission = text(rawPermission);
+        if (rawPermission != null && permission == null) {
+            problems.add(name + ": permission " + notText(rawPermission));
+        } else if (permission == null || permission.isBlank()) {
             problems.add(name + ": permission is required and must not be blank");
         } else if (permission.chars().anyMatch(Character::isWhitespace)) {
             problems.add(name + ": permission \"" + quoted(permission) + "\" contains whitespace");
@@ -270,15 +281,21 @@ public record CustomGates(boolean enabled, List<Rule> rules) {
         return new Rule(id, pdcKey, pdcValue, itemModel, permission, restrictions);
     }
 
-    /** A scalar as a trimmed string, or null for anything that is not a scalar. */
-    private static String scalar(Object raw) {
-        if (raw instanceof String text) {
-            return text.trim();
-        }
-        if (raw instanceof Number || raw instanceof Boolean || raw instanceof Character) {
-            return String.valueOf(raw);
-        }
-        return null;
+    /**
+     * A string value, trimmed, or null for anything YAML did not read as a string. Numbers and
+     * booleans are refused rather than converted: YAML has already rewritten them ({@code 007} is 7,
+     * {@code yes} is true), so the text compared against the item would not be the text written, and
+     * the rule would load and quietly never match.
+     */
+    private static String text(Object raw) {
+        return raw instanceof String value ? value.trim() : null;
+    }
+
+    /** The problem for a value that is present but not a string. */
+    private static String notText(Object raw) {
+        String found = raw instanceof Map<?, ?> ? "a section" : raw instanceof List<?> ? "a list"
+                : "\"" + quoted(String.valueOf(raw)) + "\" (" + raw.getClass().getSimpleName() + ")";
+        return "must be a string, but YAML read " + found + "; put the value in quotes";
     }
 
     private static String options() {

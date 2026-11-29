@@ -59,6 +59,7 @@ class CustomGatesConfigTest {
         PluginConfig config = load(Map.of("enabled", false, "rules", rules(
                 "relic", Map.of("pdc-key", "examplecore:item_id", "permission", "example.relic"))));
         assertFalse(config.customGates().enabled());
+        assertEquals(List.of("relic"), config.customGates().rules().stream().map(Rule::id).toList());
         assertEquals(List.of(), customWarnings(config));
     }
 
@@ -130,6 +131,26 @@ class CustomGatesConfigTest {
             assertTrue(message.contains("rule \"broken_rule\""), message);
             assertTrue(message.contains(c.getKey().trim()), c.getKey() + " -> " + message);
             assertTrue(message.contains("has NOT been applied"), message);
+        }
+    }
+
+    @Test
+    @DisplayName("a value YAML did not read as a string fails the load instead of being converted")
+    void nonStringValuesFail() {
+        Map<String, Object> cases = new LinkedHashMap<>();
+        cases.put("pdc-value", Boolean.TRUE);   // pdc-value: yes
+        cases.put("pdc-value ", 7);             // pdc-value: 007
+        cases.put("pdc-value  ", 1000.0D);      // pdc-value: 1e3
+        cases.put("item-model", 7);
+        cases.put("permission", 7);
+        cases.put("pdc-key", 7);
+        for (Map.Entry<String, Object> c : cases.entrySet()) {
+            Map<String, Object> rule = new LinkedHashMap<>(Map.of("pdc-key", "x:y", "permission", "p"));
+            rule.put(c.getKey().trim(), c.getValue());
+            String message = failure(enabled(rules("typed", rule)));
+            assertTrue(message.contains("rule \"typed\": " + c.getKey().trim() + " must be a string"),
+                    message);
+            assertTrue(message.contains("put the value in quotes"), message);
         }
     }
 

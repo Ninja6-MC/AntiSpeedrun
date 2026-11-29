@@ -94,13 +94,18 @@ class CustomItemMatcherTest {
     }
 
     @Test
-    @DisplayName("an item carrying two configured keys matches both rules, in document order")
+    @DisplayName("an item carrying two configured keys matches both rules, in key order")
     void severalKeys() {
         CustomItemMatcher<Item, String> matcher = matcher(new Reader(), RELIC, ANY);
         List<Rule> both = matcher.matches(Item.of(null, "x:token", 1, "x:id", "relic"));
         assertEquals(List.of(RELIC, ANY), both);
         assertThrows(UnsupportedOperationException.class, both::clear);
         assertEquals(List.of(ANY), matcher.matches(Item.of(null, "x:token", 1, "x:id", "nope")));
+
+        // Rules sharing a key are grouped under its first appearance, so a split key comes first.
+        Rule later = rule("later", "x:id", "later", null);
+        assertEquals(List.of(later, ANY), matcher(new Reader(), RELIC, ANY, later)
+                .matches(Item.of(null, "x:token", 1, "x:id", "later")));
     }
 
     @Test

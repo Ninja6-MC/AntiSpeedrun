@@ -31,8 +31,10 @@ import com.ninja6.antispeedrun.config.CustomGates;
  * <h2>More than one rule</h2>
  *
  * <p>Validation guarantees that at most one rule matches an item through any one key. An item can
- * still carry two configured keys, so {@link #matches} returns every rule that matches, in document
- * order, and a caller requires the permission of each one that restricts the action.
+ * still carry two configured keys, so {@link #matches} returns every rule that matches, and a caller
+ * requires the permission of each one that restricts the action. They come in key order: keys in
+ * the order their first rule appears, which is document order unless rules sharing a key are split
+ * up. Callers check all of them, so the order carries no meaning.
  *
  * @param <I> the item type
  * @param <K> the persistent data key type
@@ -100,7 +102,7 @@ public final class CustomItemMatcher<I, K> {
     }
 
     /**
-     * Every rule {@code item} matches, in document order; the shared empty list when it matches
+     * Every rule {@code item} matches, in key order; the shared empty list when it matches
      * none. Never null. {@code item} must not be null; what counts as no item is the caller's call.
      */
     @SuppressWarnings("unchecked")
