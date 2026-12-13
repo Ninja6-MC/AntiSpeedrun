@@ -124,9 +124,10 @@ refuse, and `/progress` points at `/asr inspect <player>`.
 | `antispeedrun.admin.inspect` | op | `/asr inspect`. |
 | `antispeedrun.admin.credit` | op | `/asr credit`. |
 | `antispeedrun.admin.cooldown` | op | `/asr cooldown`. |
-| `antispeedrun.bypass` | false | Parent of the three bypass nodes below. |
+| `antispeedrun.bypass` | false | Parent of the four bypass nodes below. |
 | `antispeedrun.bypass.gates` | false | Exempt from dimension gates (foot, vehicle and stasis access) and the Dragon's Breath bottling gate. |
 | `antispeedrun.bypass.items` | false | Exempt from item pickup, dispenser, container and Allay restrictions, and Dragon's Breath bottling. |
+| `antispeedrun.bypass.custom` | false | Exempt from every `custom-gates` rule. Not waived by `antispeedrun.bypass.items` or `/asr bypass`. |
 | `antispeedrun.bypass.anticheese` | false | Exempt from the early Eye of Ender throw block, the outer End boundary, the exit portal crystal block, and the single-hit boss damage cap on hits the player causes. |
 | `antispeedrun.credit.required` | false | With `item-progression.personal-credit-scope: PERMISSION`, the players `require-personal-credit` applies to. Everyone else is gated on vanilla advancements. Ignored under the default scope `ALL`. |
 
@@ -472,13 +473,22 @@ item they dropped (`drop-recall-enabled`). Exempt with `antispeedrun.bypass.item
 `/asr bypass`. The tiers and their requirements are in `config.yml`; `/journeybook`
 prints them for players.
 
-### 7.6 A profile did not apply
+### 7.6 A custom item or block is refused
+
+A `custom-gates` rule refuses a player who lacks its `permission`, whatever they have
+earned. Check the rule the item matches in `config.yml` and the player's permissions.
+Only `antispeedrun.bypass.custom` (or the full `antispeedrun.bypass`) waives it; operator
+status, `antispeedrun.bypass.items` and `/asr bypass` do not. A block placed from a custom
+item stays restricted after it changes hands, under the rules as they stand now. See
+[configuration.md](configuration.md#411-custom-gates).
+
+### 7.7 A profile did not apply
 
 The reply says whether the preset could not be found in the jar, could not be written,
 or was written but not loaded. In each case the previous `config.yml` is untouched or
 backed up in `plugins/AntiSpeedrun/backups/`. `CUSTOM` cannot be applied.
 
-### 7.7 A bypass or unlock did not stick
+### 7.8 A bypass or unlock did not stick
 
 - `/asr bypass` needs the target online. If they leave before it applies, the reply
   says so.

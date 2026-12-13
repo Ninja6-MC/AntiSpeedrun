@@ -50,6 +50,14 @@ step, adds optional anti-cheese rules, and can scale the Ender Dragon fight to t
   until the player has earned the tier (`item-progression`). Bottling Dragon's Breath
   requires End access. Dropped items can always be recovered by the player who
   dropped them.
+- **Custom item and block gates** (`custom-gates`) -- ships off (`enabled: false`).
+  Restricts items another plugin marks with a persistent data key, optionally with a
+  specific value and `item_model`, to players who hold a configured permission: pickup,
+  taking out of containers, use, placing and breaking, including the blocks placed from
+  them. Bundles and shulker boxes are checked inside; hoppers are not refused, and a player
+  who loses the permission can still drop the item. Waived only by
+  `antispeedrun.bypass.custom`. See the
+  [configuration guide](docs/configuration.md#411-custom-gates).
 - **Mending trade gate** -- optional, off by default
   (`villager-progression.gate-mending-trade`).
 - **Early Eye of Ender block** -- an Eye of Ender throw is refused until the player
@@ -143,8 +151,8 @@ Download the plugin jar from the
 
 `antispeedrun.admin` grants all the administrative nodes above. It does not include
 `antispeedrun.bypass`, which exempts the holder from gates and is never granted by
-default; its children `antispeedrun.bypass.gates`, `.items` and `.anticheese` exempt
-from one category each.
+default; its children `antispeedrun.bypass.gates`, `.items`, `.custom` and `.anticheese`
+exempt from one category each.
 
 ---
 

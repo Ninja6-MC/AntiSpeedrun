@@ -405,3 +405,44 @@ potion-progression:
     - turtle_master
     - regeneration
     - slow_falling
+
+# 9. Custom Gates
+# Restricts custom items, and the blocks placed from them, to players who hold a
+# permission. Independent of advancements and of section 2: it stays on with
+# item-progression.enabled: false. Off by default.
+#
+# A rule recognises an item by a persistent data key that your custom-content plugin
+# writes on it (pdc-key, "namespace:key"), optionally the exact string value it holds
+# (pdc-value), and optionally the item's item_model id (item-model). Display names, lore
+# and custom model data are not read: players can rename items in an anvil, and those
+# values are shared between unrelated items, so they cannot prove what an item is.
+# An item that matches no rule is never restricted.
+#
+# restrict lists the refused actions: pickup, withdraw (taking it out of a container),
+# use, place and break. Leave it out to restrict all five. Without the permission a player
+# can still drop or store an item they already hold; nothing is ever deleted.
+# Hoppers and other automation are not refused; the rule applies when a player picks the
+# item up or takes it out. Bundles and shulker boxes are checked to four levels deep.
+#
+# Placing a matching item records its rules on the block. break and use of that block are
+# checked against the rules as they stand at the time, so a reload applies to blocks
+# already placed. What the block drops is left to the custom-content plugin.
+#
+# antispeedrun.bypass.custom (part of antispeedrun.bypass) waives every rule. Neither
+# /asr bypass nor antispeedrun.bypass.items does.
+#
+# While enabled, a malformed rule, or two rules that can match the same item, stops the
+# load: a reload keeps the running configuration and a start does not enable the plugin.
+# Quote every value. /asr profile apply replaces this file and does not keep these rules.
+custom-gates:
+  enabled: false
+  # {ITEM} is the item's name and {ACTION} what was refused. Used for pickup, withdraw and
+  # use of an item, throttled by item-progression.feedback-cooldown-seconds.
+  rejection-message: "<red>🔒 You do not have permission to {ACTION} <yellow>{ITEM}<red>."
+  # rules:
+  #   example-blade:
+  #     pdc-key: "example:item_id"
+  #     pdc-value: "example_blade"
+  #     item-model: "example:blade"
+  #     permission: "example.items.blade"
+  #     restrict: [pickup, withdraw, use, place, break]
