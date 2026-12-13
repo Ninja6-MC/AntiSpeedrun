@@ -24,6 +24,7 @@ configurations. Updating never replaces an existing `config.yml`.
 | `boss-scaling` | Live (ships off) | The multi-dragon fight, the resummoned-fight exit portal lock and the dragon trophies. `enabled` is `false` by default. |
 | `anti-cheese` | Live | The Eye of Ender block and the personal dragon-fight requirement for the outer End are on by default. The single-hit cap, the exit portal crystal block, the bed and anchor damage block and the first-kill outer End boundary are off by default. |
 | `villager-progression` | Live | Optional Mending trade gate. |
+| `custom-gates` | Live (ships off) | Permission gates for custom items and the blocks placed from them. `enabled` is `false` by default. |
 
 "Partly live" means some keys in the section are parsed and validated at load but no
 code acts on them yet; setting those keys has no effect on the server. The section
@@ -685,6 +686,155 @@ reload.
 | `gate-mending-trade` | `false` | When true, the Mending trade is refused until the player has earned `required-advancement`. |
 | `required-advancement` | `minecraft:story/cure_zombie_villager` | Must not be blank while `gate-mending-trade` is true. |
 | `hint` | `Cure a Zombie Villager (Zombie Doctor)` | Plain text. A warning is logged if you change `required-advancement` and leave the shipped hint. |
+
+### 4.11 `custom-gates`
+
+Restricts custom items, and blocks placed from them, to players who hold a permission.
+Custom items are the ones another plugin hands out: a sword or a block that shares its
+material with the vanilla item but carries its own identity. A material tier cannot tell
+the two apart, so these rules match on that identity instead. They are permission gates,
+not progression: no advancement or playtime unlocks them, and they stay on with
+`item-progression.enabled: false`.
+
+| Key | Default | Notes |
+| :--- | :--- | :--- |
+| `enabled` | `false` | When false, no rule is applied and rule problems are warnings. |
+| `rules` | none | Named rules, below. Enabled with no rules logs a warning and gates nothing. |
+| `rejection-message` | `<red>🔒 You do not have permission to {ACTION} <yellow>{ITEM}<red>.` | MiniMessage. `{ITEM}` is the item's name and `{ACTION}` is `pick up`, `take` or `use`. Shown on the action bar at most once per `item-progression.feedback-cooldown-seconds` for each rule and action. |
+
+Each entry under `rules` is one rule. Its key names it in every message.
+
+| Key | Required | Notes |
+| :--- | :--- | :--- |
+| `pdc-key` | yes | The persistent data key the custom-content plugin writes on the item, as `namespace:key` in lower case. The namespace is required. |
+| `pdc-value` | no | The string the key must hold. Left out, the key matches with any value of any type. Given, only a string value equal to it matches. |
+| `item-model` | no | The item's `item_model` component, as `namespace:path`. `minecraft:` is assumed when the namespace is left out. Left out, any model matches. |
+| `permission` | yes | The permission a player needs. Holding or receiving the item never grants it. AntiSpeedrun does not declare it, so the server grants it to operators unless a permissions plugin sets it to false for them. |
+| `restrict` | no | A list of `pickup`, `withdraw`, `use`, `place` and `break`. Left out, all five. |
+
+An item that matches no rule is never restricted. An item that matches two rules, by
+carrying two configured keys, needs the permission of each one that restricts the action.
+
+```yaml
+custom-gates:
+  enabled: true
+  rules:
+    example-blade:
+      pdc-key: "example:item_id"
+      pdc-value: "example_blade"
+      permission: "example.items.blade"
+    example-lamp:
+      pdc-key: "example:item_id"
+      pdc-value: "example_lamp"
+      item-model: "example:lamp"
+      permission: "example.blocks.lamp"
+      restrict: [place, break, use]
+```
+
+The names here are placeholders. Use the key and values your custom-content plugin
+writes; its documentation, or `/data get entity @s SelectedItem` while holding the item,
+shows them under `components."minecraft:custom_data".PublicBukkitValues`.
+
+#### Identity
+
+A rule reads the item's persistent data and, optionally, its `item_model`. Display names,
+lore and custom model data are not read. Any player can rename an item in an anvil, so a
+name proves nothing, and lore and custom model data are presentation values that unrelated
+items can share. A persistent data key is written by the plugin that made the item and
+cannot be set in survival.
+
+#### What each restriction refuses
+
+- `pickup`: picking the item up from the ground, whoever dropped it, including a thrown
+  trident or a stuck arrow. Unlike the item tiers, a player cannot recover a protected item
+  they dropped.
+- `withdraw`: taking the item out of a container, a bundle, a crafting or workstation result,
+  a trade, an armor stand, an item frame or an Allay.
+- `use`: right-clicking with the item in either hand, hitting an entity or breaking a block
+  with it, and equipping it. A block item clicked against a block is being placed, so it is
+  governed by `place`, not `use`.
+- `place`: placing the item as a block.
+- `break`: breaking a block placed from the item, or placing another block over it.
+
+A right-click on a block placed from the item is a `use` of that block. The block's own
+interaction is refused, while the item in the player's hand still works, so they can build
+against it. Changing the block with a tool (waxing, stripping, tilling) is also a `use`.
+
+Pickup and withdrawal look inside bundles and container items such as shulker boxes, to four
+levels deep, so a box holding a protected item is refused as a whole. Other items in an open
+container stay accessible. `use` reads only the item itself: holding a box is not using its
+contents.
+
+The item restrictions show `rejection-message`. The block restrictions (`place`, `break`
+and the use of a placed block) show a fixed line, "You do not have permission to
+\<action\> this block."
+
+#### What is never refused
+
+- **Automation.** Hoppers, droppers, Allays collecting from the ground and any other move
+  with no player acting are not acquisition. The rule applies when a player picks the item
+  up or takes it out.
+- **Getting rid of an item.** Dropping it, putting it in a container, bundle or item frame,
+  or handing it to an Allay. A player who loses a permission keeps what they hold and can
+  part with it, but cannot use or place it. Nothing is deleted or moved.
+- **Another plugin's refusal.** A protection plugin that cancels an action keeps it cancelled.
+  Holding a rule's permission never grants building or breaking rights.
+
+#### Placed blocks
+
+Placing a matching item records the block's position, its material and the ids of every
+rule the item matched, in the chunk's persistent data. The record is kept even for players
+who hold the permission or the bypass, so the block stays protected after it changes hands.
+It survives unloads and restarts, moves with the block when a piston pushes it, and is
+cleared whenever the block is broken, burned, exploded, decayed, flooded or otherwise
+removed. A block found with a different material from the one recorded was replaced by
+something the plugin did not see, and the stale record is ignored and cleared.
+
+Only the rule ids are recorded. `break` and `use` are checked against the rules as they
+stand at that moment, so adding `break` to a rule and reloading applies to recorded blocks
+placed before the reload. A record whose rule was removed, or whose section is disabled,
+restricts nothing.
+
+A block is recorded only if its item matched a rule when it was placed. Blocks placed while
+`enabled` was false, or before a rule for their item existed, have no record and stay
+unrestricted after you enable the section or add the rule.
+
+Because the record holds rule ids, renaming a rule releases every block placed under the old
+name, and giving a new rule an old name puts the blocks placed under that name under the
+new rule.
+
+What the block drops is not changed. A vanilla block placed from a custom item drops the
+vanilla item; restoring the custom identity on the drop is the custom-content plugin's job.
+
+#### Bypass
+
+`antispeedrun.bypass.custom` waives every rule. It is a child of `antispeedrun.bypass`, so
+the full bypass includes it. `antispeedrun.bypass.items` and a temporary `/asr bypass`
+grant do not waive custom gates, because these are permissions rather than progression.
+
+#### Validation and reload
+
+While `enabled` is true, any of the following stops the load: a missing or malformed
+`pdc-key`, a malformed `item-model`, a blank `pdc-value` or `permission`, a permission
+containing whitespace, an unknown or empty `restrict` entry, a value that is not a string,
+and two rules that can match the same item (the same key, with no `pdc-value` or
+`item-model` that tells them apart). Every problem is reported in one message that names
+the rules. A reload keeps the running configuration; at startup the plugin does not enable.
+While `enabled` is false the same problems are warnings, and no rule is kept.
+
+Quote every value. YAML reads `007` as the number 7 and `yes` as true, so an unquoted value
+would not be the text you wrote; it is refused rather than converted.
+
+Rules apply from the next check after `/asr reload`, including to blocks already recorded
+(see Placed blocks).
+`/asr profile apply` replaces `config.yml` with a preset that has no `custom-gates` section,
+so copy your rules back from the backup it takes.
+
+#### Limitations
+
+There is no direct integration with custom-content plugins in this version. A rule only
+recognises what the plugin writes on the item, and AntiSpeedrun does not read that
+plugin's own item registry or configuration.
 
 ## 5. Profiles
 

@@ -8,6 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- `custom-gates`, off by default, restricts custom items to players who hold a configured
+  permission. A rule matches a persistent data key, optionally its string value and the
+  item's `item_model`, and restricts any of `pickup`, `withdraw`, `use`, `place` and
+  `break`. Placed blocks keep their rule ids in the chunk, so `break` and use apply after
+  the block changes hands and follow later reloads. Bundles and shulker boxes are checked
+  inside; automation and dropping are never refused. Invalid or overlapping rules stop the
+  load while enabled. `antispeedrun.bypass.custom`, part of `antispeedrun.bypass`, waives
+  every rule.
 - Personal `dragon-fight` credit for every eligible player who deals positive,
   uncancelled damage to a dragon of a fight that is then won, including extra dragons of
   a scaled fight and offline contributors. A secondary dragon's death does not complete a
