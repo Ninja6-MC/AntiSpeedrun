@@ -40,6 +40,7 @@ import elytra  # noqa: E402
 import shulkers  # noqa: E402
 import evokers  # noqa: E402
 import towers  # noqa: E402
+import custom_gates  # noqa: E402
 import presentation  # noqa: E402
 from probes import Probes, Results, disable_natural_spawning  # noqa: E402
 
@@ -60,10 +61,11 @@ DEFAULT_SEED = "1"
 # set the player's credits the same way, the trim probes its advancements, and the anti-cheese
 # probes then grant every advancement and credit once and leave them so. The tower probes need
 # the End's first fight and run before the anti-cheese probes win it. The outer End probes
-# run next, in an End the anti-cheese probes have already loaded, and the respawn probes last,
-# because they leave a respawned fight behind.
+# run next, in an End the anti-cheese probes have already loaded, and the respawn probes after
+# them, because they leave a respawned fight behind. The custom gate probes run last, because
+# their final case restarts the server.
 MODULES = (presentation, gates, credits, potions, trims, elytra, shulkers, evokers, towers,
-           anti_cheese, outer_end, dragon_respawn)
+           anti_cheese, outer_end, dragon_respawn, custom_gates)
 PROBES = tuple(name for module in MODULES for name in module.PROBES)
 SERVER_BUILD = re.compile(r"This server is running (?P<build>[^\r\n]+)")
 PLUGIN_VERSION = re.compile(r"Enabling AntiSpeedrun v(?P<version>\S+)")
