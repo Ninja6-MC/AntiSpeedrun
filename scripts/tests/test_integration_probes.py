@@ -172,6 +172,37 @@ class PlatformTest(unittest.TestCase):
         self.assertEqual(harness.platform(""), "paper")
 
 
+class NaturalSpawningTest(unittest.TestCase):
+    REPLY = "[23:23:50 INFO]: Gamerule spawn_mobs is currently set to: {}"
+
+    def server(self, values):
+        server = mock.Mock()
+        server.query.side_effect = [probes.SPAWN_RULE.search(self.REPLY.format(value)) for value in values]
+        return server
+
+    def test_turns_it_off_and_reads_it_back_in_every_dimension(self):
+        server = self.server(["false"] * 3)
+        probes.disable_natural_spawning(server)
+        for dimension in (probes.OVERWORLD, probes.NETHER, probes.END):
+            server.command.assert_any_call(f"execute in {dimension} run gamerule spawn_mobs false")
+            server.query.assert_any_call(f"execute in {dimension} run gamerule spawn_mobs", probes.SPAWN_RULE.pattern)
+
+    def test_a_dimension_that_kept_spawning_is_a_harness_failure(self):
+        with self.assertRaisesRegex(harness.ProbeError, "the_nether"):
+            probes.disable_natural_spawning(self.server(["false", "true", "false"]))
+
+    def test_matches_the_reply_and_not_the_change(self):
+        self.assertIsNone(probes.SPAWN_RULE.search("[23:23:48 INFO]: Gamerule spawn_mobs is now set to: false"))
+
+
+class PluginWarningTest(unittest.TestCase):
+    def test_matches_a_plugin_warning_and_nothing_else(self):
+        self.assertRegex("[08:07:05 WARN]: [AntiSpeedrun] Could not return AsrProbe from a locked dimension.",
+                         gates.PLUGIN_WARNING)
+        self.assertNotRegex("[08:07:05 WARN]: [ViaVersion] Something else.", gates.PLUGIN_WARNING)
+        self.assertNotRegex("[08:07:05 INFO]: [AntiSpeedrun] Configuration reloaded.", gates.PLUGIN_WARNING)
+
+
 GATES_CONFIG = """\
 dimension-gates:
   nether:

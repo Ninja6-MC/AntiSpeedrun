@@ -34,6 +34,7 @@ class IntegrationDeadlineTest(unittest.TestCase):
             server_factory = stack.enter_context(mock.patch.object(integration_run, "Server", return_value=server))
             stack.enter_context(mock.patch.object(integration_run, "Client", return_value=client))
             stack.enter_context(mock.patch.object(integration_run, "Probes"))
+            spawning = stack.enter_context(mock.patch.object(integration_run, "disable_natural_spawning"))
             stack.enter_context(mock.patch.object(integration_run, "MODULES", (module,)))
             stack.enter_context(mock.patch.object(integration_run, "plugin_failures", return_value=[]))
             stack.enter_context(mock.patch.object(integration_run.sys, "stdout"))
@@ -56,6 +57,7 @@ class IntegrationDeadlineTest(unittest.TestCase):
         timer.cancel.assert_called_once_with()
         client.close.assert_called_once_with()
         server.stop.assert_called_once_with()
+        spawning.assert_called_once_with(server)
         return status, summary, timer_factory.call_args.args[0], client, server
 
     def test_default_world_has_a_reproducible_seed_recorded_in_results(self):

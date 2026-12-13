@@ -262,6 +262,9 @@ Server behaviours that already cost a cycle:
   position;
 * Folia raises no `PlayerChangedWorldEvent`, so its `world` lines are missing there; assert on
   `Probes.where` instead;
+* block light does not stop Nether spawns, so a lit arena still fills with mobs, and Paper keeps
+  gamerules per world; `run.py` sets `spawn_mobs` false in each dimension through
+  `execute in`, reads each back, and fails the run if one did not take;
 * vanilla refuses an End Crystal, with no event and nothing consumed, while any entity is in
   the two blocks above the target; endermen wander onto the exit portal, so the crystal probe
   removes endermen, items and XP orbs beside each target first;
