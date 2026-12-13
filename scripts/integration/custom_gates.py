@@ -276,6 +276,9 @@ class CustomGateProbes(Probes):
                            moved[1] == ENTRY and source[1] == "none",
                            f"pushed-to {moved}, pushed-from {source}")
         self.break_case("break of a piston-moved protected block without the permission", to, False)
+        self.allow(True)
+        self.break_case("break of a piston-moved protected block with the permission", to, True)
+        self.allow(False)
         for at in ((x - 2, y, z), (x - 1, y, z), to):
             self.setblock(at, "air")
 
@@ -328,13 +331,17 @@ class CustomGateProbes(Probes):
         self.tidy()
         self.client.request("leave")
         self.server.restart(300)
+        mark = self.server.mark()
         self.client.request("join", timeout=40)
-        self.server.wait_for(rf"ASRPROBE join name={self.player}", 30)
+        self.server.wait_for(rf"ASRPROBE join name={self.player}", 30, since=mark)
         block, entry = self.record(PLACED)
         self.results.check(RULE, "after a restart the placed protected block is still recorded",
                            block == BLOCK.upper() and entry == ENTRY, f"block {block}, record {entry}")
         self.client.request("messages")
         self.break_case("after a restart, break without the permission", PLACED, False)
+        self.allow(True)
+        self.break_case("after a restart, break with the permission", PLACED, True)
+        self.allow(False)
 
     def custom_gates(self):
         with open(self.config_path, encoding="utf-8") as handle:
