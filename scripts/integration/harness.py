@@ -107,10 +107,26 @@ class Server:
         }
         properties.update(self.properties)
         write_properties(os.path.join(self.workdir, "server.properties"), properties)
-        self._log = open(self.log_path, "wb")
+        self._launch("wb")
+
+    def _launch(self, mode):
+        self._log = open(self.log_path, mode)
         self.process = subprocess.Popen(
             [self.java, f"-Xmx{self.memory}", "-jar", "server.jar", "--nogui"],
             cwd=self.workdir, stdin=subprocess.PIPE, stdout=self._log, stderr=subprocess.STDOUT)
+
+    def restart(self, timeout):
+        """Stops the server and starts it again on the same worlds, plugins and configuration.
+
+        The log is appended to, so a mark taken before the restart still reads what came after.
+        Returns once the server reports it has started again.
+        """
+        self.stop()
+        if self.process.returncode != 0:
+            raise ProbeError(f"the server stopped with status {self.process.returncode} before its restart")
+        mark = self.mark()
+        self._launch("ab")
+        return self.wait_for(DONE.pattern, timeout, since=mark)
 
     def log(self):
         return ANSI.sub("", read(self.log_path))

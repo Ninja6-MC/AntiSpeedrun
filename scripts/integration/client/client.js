@@ -124,6 +124,27 @@ const ops = {
     return { dimension: bot.game.dimension }
   },
 
+  // Leaves the server and stays out, so the runner can restart it; join comes back.
+  async leave () {
+    reconnecting = true
+    await new Promise((resolve) => { bot.once('end', resolve); bot.quit() })
+    window = null
+    return {}
+  },
+
+  // Joins again after leave, once the server is back, and waits to spawn.
+  async join () {
+    if (!reconnecting) throw new Error('join needs an earlier leave')
+    connect()
+    await new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('join timed out')), 30000)
+      bot.once('spawn', () => { clearTimeout(timer); resolve() })
+    })
+    reconnecting = false
+    heard = []
+    return { dimension: bot.game.dimension }
+  },
+
   async state () {
     const p = bot.entity.position
     return {

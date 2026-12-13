@@ -139,7 +139,19 @@ the End by command for each case:
 | :--- | :--- |
 | `respawn_on_entry` | An entry starts nothing with `respawn-on-entry` off, with `boss-scaling.enabled` off, or by a creative player. A player the End gate refuses, logging in already in the End, starts nothing. A survival player's entry through an End portal logs one started respawn with no crystal placed by a player; leaving and entering again by command while it runs starts no second one. The sequence summons a dragon and rebuilds the pillars' End crystals, which verifies on that server that `initiateRespawn` with the four ritual crystals the plugin sets completes. An entry while the dragon lives starts nothing. With the dragon killed again, the participant cooldown (#272) is checked in the dragonless End: two won fights in a row, each a hit on a summoned dragon then `/kill`, the second restarting the cooldown (`/asr cooldown show`); an entry on cooldown starts nothing and tells the player how long is left; `/asr cooldown clear` ends it and keeps `dragon-fight`; and a cooldown running out while the player stays in the End starts nothing, after which that player's own next entry, alone, starts the respawn. With that dragon killed, a second scripted player, `AsrHelper`, and the probing player are moved into the End by one command, and only one respawn starts. |
 
-The gate probes run first, then the credit probes, then the trim probes. The probing player is never an operator except where `operator`
+`custom_gates.py` covers the custom item and block gates (#308). It adds a `custom-gates` rule
+for an Amethyst Shard or White Wool carrying the persistent data key `asrprobe:relic`, and gives
+or takes the rule's permission through `/asrprobe permission`, so each refusal has a control by
+the same player holding the permission. Verdicts come from the probe plugin's pickup, click,
+place and break lines, the container's slots and AntiSpeedrun's own custom block record, read
+with `/asrprobe custom-block`. Its waits poll for the state they need rather than sleeping:
+
+| Probe | What it does |
+| :--- | :--- |
+| `custom_gates` | Without and with the permission: ground pickup; withdrawal from a chest by number key, shift-click and click; a shulker box and a bundle holding the item, picked up and shift-clicked out; placing the block and breaking it. A hopper moves the item with no player involved. A piston push carries the block's record to its new cell, where breaking is still refused. TNT removes a recorded block and clears its record. With the section switched off, the item is picked up and a recorded block broken without the permission, while the item gate still refuses a diamond as it does with the section on. Last, the server restarts with a recorded block in place: the record is still there and breaking is still refused. |
+
+The gate probes run first, then the credit probes, then the trim probes, and the custom gate
+probes last, because they restart the server. The probing player is never an operator except where `operator`
 and `teleports` make it one for a case, and never holds a bypass node; a check asserts it. For
 the anti-cheese probes it is given every advancement, so the dimension and item gates stay out
 of the way. It always has Resistance V, so explosions beside it do not end the run.
@@ -158,9 +170,10 @@ of the way. It always has Resistance V, so explosions beside it do not end the r
 | `anti_cheese.py` | The section 7 probes. |
 | `towers.py` | The End tower restore probe; runs before the anti-cheese probes. |
 | `outer_end.py` | The outer End dragon-fight probes. |
-| `dragon_respawn.py` | The respawn-on-entry probes; run last. |
+| `dragon_respawn.py` | The respawn-on-entry probes. |
+| `custom_gates.py` | The custom item and block gate probes; run last, as they restart the server. |
 | `client/` | The scripted player: a [mineflayer](https://github.com/PrismarineJS/mineflayer) client that takes one JSON request per line from `run.py`. |
-| `src/probe/` (repository root) | `AntiSpeedrunProbe`, a test-only plugin that logs one `ASRPROBE` line per boss damage event, crystal click, pickup attempt, container click, trade selection, portal event, world change and loot generation, and answers the harness's console queries (`/asrprobe`), a player's personal credits and advancements, explored trim structures and what the structure API reports among them. Apart from the plugin teleports `teleports` and the trim probes' `enter` ask of it, announced through `expectTeleport` for one of them, the one-shot loot replacement and the `NPC` metadata the credit probes ask of it, it changes nothing. Never install it on a real server. |
+| `src/probe/` (repository root) | `AntiSpeedrunProbe`, a test-only plugin that logs one `ASRPROBE` line per boss damage event, crystal click, pickup attempt, container click, block place and break, trade selection, portal event, world change and loot generation, and answers the harness's console queries (`/asrprobe`), a player's personal credits and advancements, explored trim structures, what the structure API reports among them and what the custom block record holds for a block. Apart from the plugin teleports `teleports` and the trim probes' `enter` ask of it, announced through `expectTeleport` for one of them, the one-shot loot replacement and the `NPC` metadata the credit probes ask of it, and the permission the custom gate probes grant, it changes nothing. Never install it on a real server. |
 
 ## Running it
 
@@ -290,6 +303,11 @@ Server behaviours that already cost a cycle:
   explored one on joining; the trim probes clear the record with `/asrprobe explored ... clear`
   first and check after each negative case that nothing recorded it, and `--seed` repeats a
   run's world;
+* the arena's light blocks resist explosions as bedrock does, so an explosion in the
+  arena removes nothing past them; `custom_gates` clears the light around its TNT first;
+* mineflayer reports an action bar only when it comes as system chat, and ignores the separate
+  action-bar packet Paper's `sendActionBar` uses, so a refusal shown only there is asserted from
+  the server's own event instead (`block-place`, `block-break`, `pickup`);
 * the probe's Ancient City is placed by vanilla's random spread rule for the
   `minecraft:ancient_cities` set (spacing 24, separation 8, salt 20083232) from the seed
   `/seed` reports, which `trims.city_chunk` reproduces, so the probe enters a generated city.

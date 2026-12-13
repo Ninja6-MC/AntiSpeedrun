@@ -13,6 +13,7 @@ import probes  # noqa: E402
 import trims  # noqa: E402
 import outer_end  # noqa: E402
 import dragon_respawn  # noqa: E402
+import custom_gates  # noqa: E402
 import run as integration_run  # noqa: E402
 
 CONFIG = """\
@@ -75,7 +76,7 @@ class OuterEndRulesTest(unittest.TestCase):
         self.assertIn("  outer-end-requires-dragon-fight: true\n", self.SHIPPED.read_text(encoding="utf-8"))
 
     def test_runs_before_the_respawn_probes(self):
-        self.assertEqual(integration_run.MODULES[-2:], (outer_end, dragon_respawn))
+        self.assertEqual(integration_run.MODULES[-3:-1], (outer_end, dragon_respawn))
         self.assertIn("outer_end", integration_run.PROBES)
 
 
@@ -105,9 +106,13 @@ class RespawnConfigTest(unittest.TestCase):
         line = "[AntiSpeedrun] AsrProbe helped win a dragon fight at 2026-11-24T13:00:00.123Z and cannot"
         self.assertEqual(dragon_respawn.VICTORY.search(line).group("at"), "2026-11-24T13:00:00.123Z")
 
-    def test_runs_last(self):
-        self.assertIs(integration_run.MODULES[-1], dragon_respawn)
+    def test_runs_after_every_probe_but_the_custom_gates(self):
+        self.assertIs(integration_run.MODULES[-2], dragon_respawn)
         self.assertIn("respawn_on_entry", integration_run.PROBES)
+
+    def test_custom_gates_run_last_because_they_restart_the_server(self):
+        self.assertIs(integration_run.MODULES[-1], custom_gates)
+        self.assertIn("custom_gates", integration_run.PROBES)
 
 
 class ParseDamageTest(unittest.TestCase):

@@ -15,6 +15,8 @@ import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
 import com.ninja6.antispeedrun.AntiSpeedrunPlugin;
 import com.ninja6.antispeedrun.progression.TrimProgressionManager;
 import com.ninja6.antispeedrun.storage.CreditSource;
+import com.ninja6.antispeedrun.storage.CustomBlockLedger;
+import com.ninja6.antispeedrun.storage.CustomBlockRegistry;
 import com.ninja6.antispeedrun.storage.ExploredStructureStore;
 import com.ninja6.antispeedrun.storage.PersonalCredit;
 import com.ninja6.antispeedrun.storage.PersonalCreditStore;
@@ -47,6 +49,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.block.BlockDispenseLootEvent;
 import org.bukkit.event.block.BlockDispenseEvent;
 import org.bukkit.event.block.BlockDispenseArmorEvent;
@@ -71,6 +74,7 @@ import org.bukkit.generator.structure.StructurePiece;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantRecipe;
+import org.bukkit.permissions.PermissionAttachment;
 import org.bukkit.inventory.meta.BookMeta;
 import org.bukkit.inventory.meta.BundleMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -121,6 +125,10 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
     /** The player whose next block break has its drops disabled, once; null when not armed. */
     private final AtomicReference<String> noDrops = new AtomicReference<>();
     private final AtomicReference<String> cancelFrame = new AtomicReference<>();
+    /** The permission attachment {@code permission} gave each player, to take back on {@code off}. */
+    private final Map<UUID, PermissionAttachment> permissions = new ConcurrentHashMap<>();
+    /** A reader over AntiSpeedrun's custom block record, made on first use. */
+    private final AtomicReference<CustomBlockRegistry> customBlocks = new AtomicReference<>();
 
     @Override
     public void onEnable() {
@@ -181,6 +189,11 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
             structureAt(args);
         } else if (args.length == 7 && args[0].equals("enter")) {
             enter(args);
+        } else if (args.length == 4 && args[0].equals("permission")
+                && (args[3].equals("on") || args[3].equals("off"))) {
+            permission(args[1], args[2], args[3].equals("on"));
+        } else if (args.length == 6 && args[0].equals("custom-block")) {
+            customBlock(args);
         } else {
             log("usage health <entity-type> <query> | where <player> <query> | inventory <player> <query> "
                     + "| teleport <player> <world> <x> <y> <z> [expect] "
@@ -190,7 +203,8 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
                     + "| loot <material> <count> | loot off | nodrops <player> | npc <player> on|off "
                     + "| advancement <player> <key> <query> | explored <player> show|clear <query> "
                     + "| structure <dimension> <structure> <x> <z> <query> "
-                    + "| enter <player> <dimension> <structure> <x> <z> <query>");
+                    + "| enter <player> <dimension> <structure> <x> <z> <query> "
+                    + "| permission <player> <node> on|off | custom-block <dimension> <x> <y> <z> <query>");
         }
         return true;
     }
@@ -590,6 +604,56 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
                 + (int) box.getMaxX() + "," + (int) box.getMaxY() + "," + (int) box.getMaxZ();
     }
 
+    /**
+     * Grants, or with {@code off} takes back, one permission node through an attachment this plugin
+     * holds, as a permissions plugin would. The attachment lasts until it is taken back or the
+     * player leaves.
+     */
+    private void permission(String name, String node, boolean on) {
+        Player player = Bukkit.getPlayerExact(name);
+        if (player == null) {
+            log("permission player=" + name + " offline");
+            return;
+        }
+        Runnable gone = () -> log("permission player=" + name + " offline");
+        if (player.getScheduler().run(this, task -> {
+            PermissionAttachment held = permissions.remove(player.getUniqueId());
+            if (held != null) {
+                held.remove();
+            }
+            if (on) {
+                permissions.put(player.getUniqueId(), player.addAttachment(this, node, true));
+            }
+            log("permission player=" + name + " node=" + node + " value=" + player.hasPermission(node));
+        }, gone) == null) {
+            gone.run();
+        }
+    }
+
+    /**
+     * Logs the block at a point and what AntiSpeedrun's custom block record holds for it, read on
+     * the region that owns it: the recorded material and rule ids, or {@code none}.
+     */
+    private void customBlock(String[] args) {
+        String query = args[5];
+        NamespacedKey key = NamespacedKey.fromString(args[1]);
+        World world = key == null ? null : Bukkit.getWorld(key);
+        if (world == null || !(Bukkit.getPluginManager().getPlugin("AntiSpeedrun") instanceof AntiSpeedrunPlugin target)) {
+            log("custom-block query=" + query + " unknown");
+            return;
+        }
+        CustomBlockRegistry registry = customBlocks.updateAndGet(
+                held -> held != null ? held : new CustomBlockRegistry(target));
+        Location at = new Location(world, Integer.parseInt(args[2]), Integer.parseInt(args[3]),
+                Integer.parseInt(args[4]));
+        Bukkit.getRegionScheduler().execute(this, at, () -> {
+            Block block = at.getBlock();
+            CustomBlockLedger.Entry entry = registry.get(block);
+            log("custom-block query=" + query + " block=" + block.getType().name() + " entry="
+                    + (entry == null ? "none" : entry.material() + ":" + String.join(",", entry.rules())));
+        });
+    }
+
     /** Sets or clears the {@code NPC} metadata an NPC plugin such as Citizens puts on its players. */
     private void npc(String name, boolean on) {
         Player player = Bukkit.getPlayerExact(name);
@@ -910,6 +974,22 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
         ItemStack stack = event.getItem().getItemStack();
         log("pickup player=" + event.getPlayer().getName() + " item=" + stack.getType().name()
                 + " count=" + stack.getAmount() + " cancelled=" + event.isCancelled());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBlockBreak(BlockBreakEvent event) {
+        Block block = event.getBlock();
+        log("block-break player=" + event.getPlayer().getName() + " block=" + block.getType().name()
+                + " at=" + block.getX() + "," + block.getY() + "," + block.getZ()
+                + " cancelled=" + event.isCancelled());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBlockPlace(BlockPlaceEvent event) {
+        Block block = event.getBlockPlaced();
+        log("block-place player=" + event.getPlayer().getName() + " block=" + block.getType().name()
+                + " at=" + block.getX() + "," + block.getY() + "," + block.getZ()
+                + " cancelled=" + event.isCancelled());
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
