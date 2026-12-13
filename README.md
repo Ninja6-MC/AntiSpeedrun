@@ -55,8 +55,9 @@ step, adds optional anti-cheese rules, and can scale the Ender Dragon fight to t
   specific value and `item_model`, to players who hold a configured permission: pickup,
   taking out of containers, use, placing and breaking, including the blocks placed from
   them. Bundles and shulker boxes are checked inside; hoppers are not refused, and a player
-  who loses the permission can still drop the item. Waived only by
-  `antispeedrun.bypass.custom`. See the
+  who loses the permission can still drop the item. Waived by
+  `antispeedrun.bypass.custom`, not by `/asr bypass`; operators hold rule permissions
+  unless a permissions plugin denies them. See the
   [configuration guide](docs/configuration.md#411-custom-gates).
 - **Mending trade gate** -- optional, off by default
   (`villager-progression.gate-mending-trade`).

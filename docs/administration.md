@@ -141,7 +141,7 @@ an operator testing the gates sees what a player sees.
 
 To exempt someone, use one of:
 
-- a standing permission (`antispeedrun.bypass` or one of its three children), granted
+- a standing permission (`antispeedrun.bypass` or one of its four children), granted
   through your permissions plugin;
 - a temporary grant from `/asr bypass` (section 5.4);
 - for the Nether and End gates, opening the dimension for everyone with `/asr unlock`
@@ -149,6 +149,11 @@ To exempt someone, use one of:
 
 Any one is enough. A permissions setup that gives operators every node (`*`) also
 grants the bypass nodes; if operators are unexpectedly exempt, check for that.
+
+Custom gates are the exception. The `permission` a `custom-gates` rule names is not
+declared by AntiSpeedrun, and the server grants an undeclared permission to operators.
+An operator therefore passes every custom gate unless your permissions plugin sets that
+node to false for them. To test a custom gate, use a player who is not an operator.
 
 ## 5. Administration
 
@@ -477,9 +482,12 @@ prints them for players.
 
 A `custom-gates` rule refuses a player who lacks its `permission`, whatever they have
 earned. Check the rule the item matches in `config.yml` and the player's permissions.
-Only `antispeedrun.bypass.custom` (or the full `antispeedrun.bypass`) waives it; operator
-status, `antispeedrun.bypass.items` and `/asr bypass` do not. A block placed from a custom
-item stays restricted after it changes hands, under the rules as they stand now. See
+`antispeedrun.bypass.custom` (or the full `antispeedrun.bypass`) waives every rule;
+`antispeedrun.bypass.items` and `/asr bypass` do not. Operators hold a rule's permission
+unless a permissions plugin denies it (section 4.2). A block placed from a custom item
+stays restricted after it changes hands, under the rules as they stand now. A block placed
+while the section was disabled, or before a rule matched its item, was not recorded and is
+not restricted. See
 [configuration.md](configuration.md#411-custom-gates).
 
 ### 7.7 A profile did not apply

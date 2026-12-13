@@ -424,12 +424,15 @@ potion-progression:
 # Hoppers and other automation are not refused; the rule applies when a player picks the
 # item up or takes it out. Bundles and shulker boxes are checked to four levels deep.
 #
-# Placing a matching item records its rules on the block. break and use of that block are
-# checked against the rules as they stand at the time, so a reload applies to blocks
-# already placed. What the block drops is left to the custom-content plugin.
+# Placing a matching item records its rule ids on the block. break and use of that block
+# are checked against the rules as they stand at the time, so a reload applies to recorded
+# blocks. A block placed while this was disabled, or before a rule matched its item, is
+# not recorded and stays unrestricted. Renaming a rule releases its blocks. What the block
+# drops is left to the custom-content plugin.
 #
 # antispeedrun.bypass.custom (part of antispeedrun.bypass) waives every rule. Neither
-# /asr bypass nor antispeedrun.bypass.items does.
+# /asr bypass nor antispeedrun.bypass.items does. A rule's permission is not declared by
+# this plugin, so operators hold it unless a permissions plugin denies it.
 #
 # While enabled, a malformed rule, or two rules that can match the same item, stops the
 # load: a reload keeps the running configuration and a start does not enable the plugin.

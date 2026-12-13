@@ -709,7 +709,7 @@ Each entry under `rules` is one rule. Its key names it in every message.
 | `pdc-key` | yes | The persistent data key the custom-content plugin writes on the item, as `namespace:key` in lower case. The namespace is required. |
 | `pdc-value` | no | The string the key must hold. Left out, the key matches with any value of any type. Given, only a string value equal to it matches. |
 | `item-model` | no | The item's `item_model` component, as `namespace:path`. `minecraft:` is assumed when the namespace is left out. Left out, any model matches. |
-| `permission` | yes | The permission a player needs. Holding or receiving the item never grants it. |
+| `permission` | yes | The permission a player needs. Holding or receiving the item never grants it. AntiSpeedrun does not declare it, so the server grants it to operators unless a permissions plugin sets it to false for them. |
 | `restrict` | no | A list of `pickup`, `withdraw`, `use`, `place` and `break`. Left out, all five. |
 
 An item that matches no rule is never restricted. An item that matches two rules, by
@@ -791,9 +791,17 @@ removed. A block found with a different material from the one recorded was repla
 something the plugin did not see, and the stale record is ignored and cleared.
 
 Only the rule ids are recorded. `break` and `use` are checked against the rules as they
-stand at that moment, so adding `break` to a rule and reloading applies to blocks placed
-before the reload. A record whose rule was removed, or whose section is disabled,
+stand at that moment, so adding `break` to a rule and reloading applies to recorded blocks
+placed before the reload. A record whose rule was removed, or whose section is disabled,
 restricts nothing.
+
+A block is recorded only if its item matched a rule when it was placed. Blocks placed while
+`enabled` was false, or before a rule for their item existed, have no record and stay
+unrestricted after you enable the section or add the rule.
+
+Because the record holds rule ids, renaming a rule releases every block placed under the old
+name, and giving a new rule an old name puts the blocks placed under that name under the
+new rule.
 
 What the block drops is not changed. A vanilla block placed from a custom item drops the
 vanilla item; restoring the custom identity on the drop is the custom-content plugin's job.
@@ -817,7 +825,8 @@ While `enabled` is false the same problems are warnings, and no rule is kept.
 Quote every value. YAML reads `007` as the number 7 and `yes` as true, so an unquoted value
 would not be the text you wrote; it is refused rather than converted.
 
-Rules apply from the next check after `/asr reload`, including to blocks already placed.
+Rules apply from the next check after `/asr reload`, including to blocks already recorded
+(see Placed blocks).
 `/asr profile apply` replaces `config.yml` with a preset that has no `custom-gates` section,
 so copy your rules back from the backup it takes.
 
