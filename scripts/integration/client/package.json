@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "dependencies": {
-    "mineflayer": "4.39.0"
+    "mineflayer": "4.39.1"
   },
   "overrides": {
     "uuid": "11.1.1"
