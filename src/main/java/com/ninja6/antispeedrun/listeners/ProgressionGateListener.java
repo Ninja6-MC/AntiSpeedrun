@@ -275,8 +275,18 @@ public final class ProgressionGateListener implements Listener {
      */
     private final PlayerStateMap<UUID> lastWorld;
 
-    /** A distinct token for each arrival, invalidated on quit and on any later teleport. */
-    private final PlayerStateMap<Object> arrivalTokens;
+    /**
+     * A distinct token for each arrival, invalidated on quit, death, respawn, any later change of
+     * world, and on Paper by any settled teleport ({@link #onPlayerTeleportSettled}). Being
+     * re-added to the same world, as Folia does for a move between regions, keeps it, so that
+     * cannot cancel a pending return (#315).
+     */
+    private final PlayerStateMap<Arrival> arrivalTokens;
+
+    /** One arrival. Compared by identity; {@code refused} while a return for it is pending. */
+    private static final class Arrival {
+        private volatile boolean refused;
+    }
 
     /** Arrivals this listener is returning, for the reinforcement window to skip (#209). */
     private final RefusedArrivals refusedArrivals;
@@ -957,7 +967,16 @@ public final class ProgressionGateListener implements Listener {
         UUID id = player.getUniqueId();
         UUID lastSeenIn = lastWorld.get(id).orElse(null);
         lastWorld.put(id, arrivedIn.getUID());
-        Object token = new Object();
+        if (!DimensionGateRules.opensArrival(lastSeenIn, arrivedIn.getUID())) {
+            // A move inside the world. A return still pending for the arrival must outlive it:
+            // nothing judges this player again until they change world (#315). The mark is used up
+            // by each add, so it is renewed for this one, or the boss listener would take a player
+            // about to be returned for one entering the End.
+            arrivalTokens.get(id).filter(arrival -> arrival.refused)
+                    .ifPresent(arrival -> refusedArrivals.mark(id, arrivedIn.getUID()));
+            return;
+        }
+        Arrival token = new Arrival();
         arrivalTokens.put(id, token);
         if (lastSeenIn == null) {
             // Join initialization populates progression and PDC-backed state before this runs.
@@ -969,11 +988,7 @@ public final class ProgressionGateListener implements Listener {
             }, null);
             return;
         }
-        Optional<UUID> departed = DimensionGateRules.departure(lastSeenIn, arrivedIn.getUID());
-        if (departed.isEmpty()) {
-            return;
-        }
-        checkArrival(player, arrivedIn, plugin.getServer().getWorld(departed.get()), token);
+        checkArrival(player, arrivedIn, plugin.getServer().getWorld(lastSeenIn), token);
     }
 
     /** A Nether respawn anchor is a fresh entry, including a respawn in the same world. */
@@ -1003,7 +1018,7 @@ public final class ProgressionGateListener implements Listener {
                 player.isOnline(), player.getWorld().equals(world));
     }
 
-    private void checkArrival(Player player, World arrivedIn, World cameFrom, Object token) {
+    private void checkArrival(Player player, World arrivedIn, World cameFrom, Arrival token) {
         PluginConfig config = plugin.configuration();
         Optional<DimensionUnlock> destination = DimensionGateRules.gatedDestination(
                 kindOf(cameFrom), kindOf(arrivedIn), config);
@@ -1036,6 +1051,7 @@ public final class ProgressionGateListener implements Listener {
         plugin.getLogger().fine(() -> "Returning " + player.getName() + " from " + arrivedIn.getName()
                 + " to " + returnTo.getName() + ": they arrived without passing the " + dimension
                 + " gate, so a transit reached this world without any handler cancelling it.");
+        token.refused = true;
         returnToSpawn(player, returnTo, arrivedIn, token, dimension);
         reject(player, config, dimension, result);
     }
@@ -1055,7 +1071,7 @@ public final class ProgressionGateListener implements Listener {
      * arithmetic lives there rather than here because it is the one part of this method a test can
      * reach without a running server.
      */
-    private void returnToSpawn(Player player, World world, World arrivedIn, Object token,
+    private void returnToSpawn(Player player, World world, World arrivedIn, Arrival token,
                                DimensionUnlock dimension) {
         Location spawn = world.getSpawnLocation();
         plugin.getServer().getRegionScheduler().execute(plugin, spawn, () -> {
@@ -1078,6 +1094,7 @@ public final class ProgressionGateListener implements Listener {
                 if (!DimensionGateRules.gate(dimension, config).enabled() || waived(player, dimension)
                         || hasDecision(player, dimension, arrivedIn)
                         || evaluate(player, config, dimension).eligible()) {
+                    token.refused = false;
                     return;
                 }
                 if (player.getVehicle() != null) {

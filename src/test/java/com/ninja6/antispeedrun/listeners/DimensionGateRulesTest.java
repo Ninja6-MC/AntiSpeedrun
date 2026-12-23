@@ -397,6 +397,20 @@ class DimensionGateRulesTest {
             assertEquals(Optional.of(OVERWORLD), DimensionGateRules.departure(OVERWORLD, NETHER_WORLD),
                     "the source world is what the gate is judged from and where a return goes");
         }
+
+        @Test
+        @DisplayName("a login and a change of world each open an arrival")
+        void loginAndWorldChangeOpenAnArrival() {
+            assertTrue(DimensionGateRules.opensArrival(null, NETHER_WORLD));
+            assertTrue(DimensionGateRules.opensArrival(OVERWORLD, NETHER_WORLD));
+        }
+
+        @Test
+        @DisplayName("a move inside the world leaves a pending return standing (#315)")
+        void sameWorldMoveKeepsThePendingArrival() {
+            assertFalse(DimensionGateRules.opensArrival(NETHER_WORLD, NETHER_WORLD),
+                    "Folia re-adds a player it moves between regions; a new arrival there would cancel the return");
+        }
     }
 
     /**

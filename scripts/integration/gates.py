@@ -55,6 +55,7 @@ CLICK = re.compile(r"ASRPROBE click player=\S+ top=(?P<top>\S+) slot=(?P<slot>\S
                    r"cancelled=(?P<cancelled>\S+)")
 TRADE = re.compile(r"ASRPROBE trade-select player=\S+ index=\S+ result=(?P<result>\S+) cancelled=(?P<cancelled>\S+)")
 TELEPORTED = re.compile(r"ASRPROBE teleport player=\S+ world=\S+ result=\S+")
+HOPPED = re.compile(r"ASRPROBE hop player=\S+ world=\S+ result=\S+")
 WORLD = re.compile(r"ASRPROBE world player=\S+ from=(?P<from>\S+) to=(?P<to>\S+)")
 
 # The tag the retired provenance model wrote on structure loot (#52), on a stack today's plugin
@@ -422,6 +423,22 @@ class GateProbes(Probes):
         case("another plugin's teleportAsync into the Nether" + (" on Folia" if folia else ""),
              lambda: self.run(f"asrprobe teleport {self.player} {nether_world} {lx + 0.5} {ly} {lz + 0.5}"),
              False)
+        # Folia re-adds the player to the Nether for the second teleport, before the return runs (#315).
+        hops = []
+
+        def hop():
+            mark = self.server.mark()
+            self.run(f"asrprobe teleport {self.player} {nether_world} {lx + 0.5} {ly} {lz + 0.5} hop")
+            # The second teleport generates its chunks first; the return can only follow it.
+            deadline = time.monotonic() + (20 if folia else 0)
+            while not hops and time.monotonic() < deadline:
+                time.sleep(0.5)
+                hops.extend(m.group(0) for m in map(HOPPED.search, self.server.lines_since(mark)) if m)
+
+        case("another plugin's teleportAsync into the Nether, moved on inside it before the return,", hop, False)
+        if folia:
+            self.results.check(rule, "control: the move inside the Nether happened",
+                               any("result=true" in line for line in hops), f"hops {hops}")
         # The same teleport announced first with AntiSpeedrunPlugin#expectTeleport (#137), the API
         # a plugin calls so its deliberate teleport is honoured on both platforms.
         case("another plugin's teleportAsync announced with expectTeleport",

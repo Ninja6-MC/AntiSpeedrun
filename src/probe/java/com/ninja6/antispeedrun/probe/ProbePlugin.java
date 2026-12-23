@@ -116,6 +116,9 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
     /** The scoreboard tag a probe gives every entity it summons and later asks about. */
     private static final String TAG = "asrp";
 
+    /** Far enough that Folia never treats a {@code hop} as a move inside the player's own region. */
+    private static final double HOP_BLOCKS = 1024;
+
     /** Tagged entities in a loaded world, so a health query never searches a world. */
     private final Map<UUID, Entity> tracked = new ConcurrentHashMap<>();
 
@@ -149,7 +152,7 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
             where(args[1], args[2]);
         } else if (args.length == 3 && args[0].equals("inventory")) {
             inventory(args[1], args[2]);
-        } else if ((args.length == 6 || args.length == 7 && args[6].equals("expect"))
+        } else if ((args.length == 6 || args.length == 7 && List.of("expect", "hop").contains(args[6]))
                 && args[0].equals("teleport")) {
             teleport(args);
         } else if (args.length == 7 && args[0].equals("remote-event")) {
@@ -196,7 +199,7 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
             customBlock(args);
         } else {
             log("usage health <entity-type> <query> | where <player> <query> | inventory <player> <query> "
-                    + "| teleport <player> <world> <x> <y> <z> [expect] "
+                    + "| teleport <player> <world> <x> <y> <z> [expect|hop] "
                     + "| remote-event <player> <world> <x> <y> <z> <allowed|cancelled|denied> "
                     + "| near|remove <dimension> <x> <y> <z> <radius> <entity-type> <item-or-any> <query> "
                     + "| credits <player> <query> | container <dimension> <x> <y> <z> <query> "
@@ -730,7 +733,9 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
     /**
      * A plugin teleport, the kind another plugin's {@code /spawn} or {@code /home} performs. With
      * {@code expect}, it is first announced through {@link AntiSpeedrunPlugin#expectTeleport}, as a
-     * plugin that moves players between dimensions on Folia is meant to (#135, #137).
+     * plugin that moves players between dimensions on Folia is meant to (#135, #137). With
+     * {@code hop}, a completed teleport is followed at once by another far across the same world,
+     * which Folia performs by removing and re-adding the player (#315).
      */
     private void teleport(String[] args) {
         Player player = Bukkit.getPlayerExact(args[1]);
@@ -741,16 +746,22 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
         }
         Location to = new Location(world, Double.parseDouble(args[3]), Double.parseDouble(args[4]),
                 Double.parseDouble(args[5]));
-        if (args.length == 7) {
+        boolean hop = args.length == 7 && args[6].equals("hop");
+        if (args.length == 7 && !hop) {
             if (!(Bukkit.getPluginManager().getPlugin("AntiSpeedrun") instanceof AntiSpeedrunPlugin target)) {
                 log("teleport player=" + player.getName() + " world=" + world.getName() + " result=no-antispeedrun");
                 return;
             }
             target.expectTeleport(player, world);
         }
-        player.teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(
-                moved -> log("teleport player=" + player.getName() + " world=" + world.getName()
-                        + " result=" + moved));
+        player.teleportAsync(to, PlayerTeleportEvent.TeleportCause.PLUGIN).thenAccept(moved -> {
+            log("teleport player=" + player.getName() + " world=" + world.getName() + " result=" + moved);
+            if (hop && moved) {
+                player.teleportAsync(to.clone().add(HOP_BLOCKS, 0, 0), PlayerTeleportEvent.TeleportCause.PLUGIN)
+                        .thenAccept(again -> log("hop player=" + player.getName() + " world=" + world.getName()
+                                + " result=" + again));
+            }
+        });
     }
 
     /** Dispatches through Bukkit's real remote-event handler list, then attempts plugin travel. */
