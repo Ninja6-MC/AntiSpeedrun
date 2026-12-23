@@ -286,15 +286,13 @@ jobs:
 
     # The real-server gameplay probes (scripts/integration/README.md, #58): a scripted player
     # joins and each probe asserts on what the server reports. Run against the same pinned
-    # builds as `server-smoke`, at both ends of the range that matters for gameplay: the newest
-    # Paper and Folia, and the last 1.21 Paper. mineflayer cannot speak 26.2 yet, so those legs
-    # join with a 26.1 client through ViaVersion and ViaBackwards, which run.py fetches from
-    # Hangar pinned by version and SHA-256 and installs on the test server only.
+    # builds as `server-smoke`, over the part of the range that matters for gameplay: Paper from
+    # 26.2, Folia from 26.2, and the last 1.21 Paper. mineflayer speaks nothing newer than 26.1,
+    # so the newer legs join with a 26.1 client through ViaVersion and ViaBackwards, which run.py
+    # fetches from Hangar pinned by version and SHA-256 and installs on the test server only.
     #
-    # Paper 26.3 is booted by `server-smoke` but has no leg here: no client can stay joined. A
-    # 26.1 mineflayer client through ViaVersion/ViaBackwards 5.12.0, 5.12.1 or 5.12.2-SNAPSHOT
-    # is kicked about 2 s after spawn with multiplayer.disconnect.invalid_player_movement, on
-    # bare Paper 26.3 without AntiSpeedrun too (#235). Add the leg once a client can join.
+    # 26.3 and newer need the pinned mineflayer 4.39.1: 4.39.0 is kicked about 2 s after joining
+    # with multiplayer.disconnect.invalid_player_movement (#240).
     strategy:
       fail-fast: false
       matrix:
