@@ -189,13 +189,14 @@ python3 scripts/integration/run.py --server-jar paper.jar \
 The same command runs a Folia jar (`--project folia`); the harness reads the platform from the
 server's own startup line and records it in `results.json`.
 
-Disposable worlds use seed `1` by default. It provides a real, naturally generated End Ship
-for the collection fixture on every server pinned in the `Gameplay Probes` matrix.
-`--seed <value>` overrides it for reproductions; the requested seed and the actual seed
-reported by the server are written to `results.json`. The fixture records each located city, its loaded bounds and the selected generation-marked frame. It waits for frame evidence
-within a bounded eight-second window rather than sleeping after a frame has already appeared.
-Unsuccessful cities release their forced chunks immediately; the selected city and frame
-areas remain loaded until every collection control finishes, then both are released.
+Disposable worlds use seed `1` by default. It provides a real, naturally generated End Ship for
+the collection fixture on every server pinned in the `Gameplay Probes` matrix. `--seed <value>`
+overrides it for reproductions; the requested seed and the actual seed reported by the server
+are written to `results.json`. The fixture records each located city, its loaded bounds and the
+selected generation-marked frame. It waits for frame evidence within a bounded eight-second
+window rather than sleeping after a frame has already appeared. Unsuccessful cities release
+their forced chunks immediately; the selected city and frame areas remain loaded until every
+collection control finishes, then both are released.
 
 A seed override can legitimately make the natural-ship fixture unavailable. For example,
 `--seed -2715710956452478949 --probe elytra_collection` exhausts eight genuinely shipless
