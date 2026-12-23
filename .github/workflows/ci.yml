@@ -302,6 +302,9 @@ jobs:
           - { platform: paper, minecraft: '26.2', build: 129, java: '25', client: '26.1', via: true, sha256: b1d8f6bfa1b6101fa8e947b53041cb3bdf5540e7b83b6547ca19ba7edefeb083 }
           - { platform: paper, minecraft: '1.21.11', build: 132, java: '21', client: '1.21.11', via: false, sha256: 5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba }
           - { platform: folia, minecraft: '26.2', build: 7, java: '25', client: '26.1', via: true, sha256: 128a634192261cd38bb4a5dc54075018a0f896fd6c6f529e37dca6e99e32b3b3 }
+          - { platform: paper, minecraft: '26.3', build: 175, java: '25', client: '26.1', via: true, sha256: ece5afb6d0cdf0c930489618bf92341e33d2ebcd4f21e6d365daff6ed26dafb0 }
+          - { platform: folia, minecraft: '26.3', build: 31, java: '25', client: '26.1', via: true, sha256: c6c4db65d72cad13f3c6b3ebb994298c787db4b71e849ce44153876b349a086e }
+          - { platform: paper, minecraft: '26.4.1', build: 88, java: '25', client: '26.1', via: true, sha256: 063a920abf3c9ee50c1e17dae69cf6b15716790c3bd7c033f799d0e52052c06c }
 
     steps:
       # Only for scripts/: the plugin under test is the jar `build` produced, not a rebuild.
