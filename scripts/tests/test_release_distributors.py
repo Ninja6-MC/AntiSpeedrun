@@ -20,7 +20,7 @@ rc = rd.candidate
 
 SHA = "0123456789abcdef0123456789abcdef01234567"
 NOTES = "### Added\n- Things.\n"
-VERSIONS = ["1.21.4", "1.21.11", "26.2", "26.3"]
+VERSIONS = ["1.21.4", "1.21.11", "26.2", "26.3", "26.4.1"]
 ENV = {"MODRINTH_TOKEN": "m-token", "MODRINTH_PROJECT": "antispeedrun",
        "HANGAR_API_TOKEN": "h-token", "HANGAR_PROJECT": "AntiSpeedrun"}
 

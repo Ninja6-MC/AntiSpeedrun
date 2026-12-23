@@ -46,6 +46,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   leave.
 
 ### Changed
+- Folia 26.3 and Paper 26.4.1 are now supported: CI and the release candidate boot the built
+  jar on Folia 26.3 build 31 and Paper 26.4.1 build 88 (a beta build), and Modrinth and
+  Hangar listings name 26.4.1. Folia has no 26.4 or 26.4.1 build yet, so Folia support ends
+  at 26.3.
 - A player found beyond the outer End boundary with no remembered position inside is
   returned to standing ground beside the exit portal instead of the boundary's edge.
 
