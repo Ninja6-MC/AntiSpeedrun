@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned to standing ground beside the exit portal instead of the boundary's edge.
 
 ### Fixed
+- On Folia a player refused entry to the Nether or the End is still returned when they are
+  moved inside that world before the return runs. Folia re-adds a player it moves between
+  regions, including boat passengers it finds far from their boat, and that cancelled the
+  pending return and left the player in the locked dimension (#315).
 - A dispenser retains gated armor refused for an unqualified player, including on
   servers that fall back to dropping armor after an equip refusal.
 - RCON cross-dimension teleport commands now receive the same destination-bound,

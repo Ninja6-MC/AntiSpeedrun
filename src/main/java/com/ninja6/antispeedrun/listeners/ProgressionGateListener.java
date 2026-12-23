@@ -275,7 +275,10 @@ public final class ProgressionGateListener implements Listener {
      */
     private final PlayerStateMap<UUID> lastWorld;
 
-    /** A distinct token for each arrival, invalidated on quit and on any later teleport. */
+    /**
+     * A distinct token for each arrival, invalidated on quit, death, respawn and any later change
+     * of world. A move inside the world keeps it, so it cannot cancel a pending return (#315).
+     */
     private final PlayerStateMap<Object> arrivalTokens;
 
     /** Arrivals this listener is returning, for the reinforcement window to skip (#209). */
@@ -957,6 +960,11 @@ public final class ProgressionGateListener implements Listener {
         UUID id = player.getUniqueId();
         UUID lastSeenIn = lastWorld.get(id).orElse(null);
         lastWorld.put(id, arrivedIn.getUID());
+        if (!DimensionGateRules.opensArrival(lastSeenIn, arrivedIn.getUID())) {
+            // A move inside the world. A return still pending for the arrival must outlive it:
+            // nothing judges this player again until they change world (#315).
+            return;
+        }
         Object token = new Object();
         arrivalTokens.put(id, token);
         if (lastSeenIn == null) {
@@ -969,11 +977,7 @@ public final class ProgressionGateListener implements Listener {
             }, null);
             return;
         }
-        Optional<UUID> departed = DimensionGateRules.departure(lastSeenIn, arrivedIn.getUID());
-        if (departed.isEmpty()) {
-            return;
-        }
-        checkArrival(player, arrivedIn, plugin.getServer().getWorld(departed.get()), token);
+        checkArrival(player, arrivedIn, plugin.getServer().getWorld(lastSeenIn), token);
     }
 
     /** A Nether respawn anchor is a fresh entry, including a respawn in the same world. */

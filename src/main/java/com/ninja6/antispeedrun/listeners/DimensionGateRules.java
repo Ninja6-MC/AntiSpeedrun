@@ -253,6 +253,23 @@ public final class DimensionGateRules {
     }
 
     /**
+     * Whether being added to {@code arrivedIn} starts a new arrival, and so replaces the token a
+     * pending return is waiting on: a first add on record, or a change of world.
+     *
+     * <p>A re-add into the same world does not. Folia removes and re-adds a player for a
+     * {@code teleportAsync} into another region of their world, which other plugins ask for and
+     * which Folia itself does to passengers that drift from their vehicle. The player is still in
+     * the dimension they were refused, and no later add would judge them again, so replacing the
+     * token there would leave them in it (#315).
+     *
+     * @param lastSeenIn the world the player was last added to, or {@code null} if none is on record
+     * @param arrivedIn  the world they are being added to now
+     */
+    public static boolean opensArrival(UUID lastSeenIn, UUID arrivedIn) {
+        return lastSeenIn == null || departure(lastSeenIn, arrivedIn).isPresent();
+    }
+
+    /**
      * Whether a decision recorded at {@code recordedAt} still covers an arrival seen at {@code now}.
      *
      * <p>A negative age is treated as stale rather than fresh. The two timestamps can come from
