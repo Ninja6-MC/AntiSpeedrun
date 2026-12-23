@@ -17,7 +17,9 @@ from harness import ProbeError
 OVERWORLD = "minecraft:overworld"
 NETHER = "minecraft:the_nether"
 END = "minecraft:the_end"
-SPAWN_RULE = re.compile(r"Gamerule spawn_mobs is currently set to: (?P<value>\w+)")
+# "Gamerule spawn_mobs is currently set to: false" up to 26.2; 26.3 dropped the colon and wrote
+# "Game rule".
+SPAWN_RULE = re.compile(r"Game ?rule spawn_mobs is currently set to:? (?P<value>\w+)")
 
 
 def disable_natural_spawning(server):

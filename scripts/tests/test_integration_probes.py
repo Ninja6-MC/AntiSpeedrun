@@ -199,6 +199,13 @@ class NaturalSpawningTest(unittest.TestCase):
     def test_matches_the_reply_and_not_the_change(self):
         self.assertIsNone(probes.SPAWN_RULE.search("[23:23:48 INFO]: Gamerule spawn_mobs is now set to: false"))
 
+    def test_the_26_3_wording_is_read(self):
+        reply = "[18:12:45 INFO]: System chat: Game rule spawn_mobs is currently set to {}"
+        for value in ("true", "false"):
+            self.assertEqual(probes.SPAWN_RULE.search(reply.format(value)).group("value"), value)
+        self.assertIsNone(probes.SPAWN_RULE.search(
+            "[18:12:45 INFO]: System chat: Game rule spawn_mobs is now set to false"))
+
 
 class PluginWarningTest(unittest.TestCase):
     def test_matches_a_plugin_warning_and_nothing_else(self):
