@@ -367,7 +367,8 @@ location trigger does for the other two:
   (`World#getStructures`), then their pieces' bounding boxes, both corners included. A
   player whose block is inside a piece is recorded as `trim:ancient_city` in
   `explored-structures.yml`. The API and its bounding boxes are the same code from Paper
-  1.21.4 to 26.2, and a probe enters a generated city on each end of that range.
+  1.21.4 to 26.2, and a probe enters a generated city on each end of that range. The
+  gameplay probes in CI also enter one on every server they run on, up to Paper 26.4.1.
 * `adventure/avoid_vibration` is no longer read for trims at all.
 
 Structure loot follows [Structure loot setting](#structure-loot-setting): a player who
