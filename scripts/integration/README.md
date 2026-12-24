@@ -109,7 +109,7 @@ anti-cheese probes win that fight. A second player, `AsrHelper`, makes a party o
 
 | Probe | What it does |
 | :--- | :--- |
-| `towers` | With `boss-scaling` on, `multiplier: 1.0` and `reset-towers-on-scale: true`, both players enter the End. During the countdown every crystal is killed, one bar of a caged pillar is removed and another replaced with glass, and the helper stands on an open pillar's bedrock inside a barrier box. Nothing is restored before the extra dragon spawns (control). Then each free pillar has one crystal again, the removed bar is back and the glass stays, while the occupied pillar has none; once the helper leaves it gets its crystal, and no pillar holds two. |
+| `towers` | With `boss-scaling` on, `multiplier: 1.0` and `reset-towers-on-scale: true`, both players enter the End. During the countdown every crystal is killed, one bar of a caged pillar is removed and another replaced with end stone (which the dragon cannot destroy), and the helper stands on an open pillar's bedrock inside a barrier box. Nothing is restored before the extra dragon spawns (control). Then each free pillar has one crystal again, the removed bar is back and the end stone stays, while the occupied pillar has none; once the helper leaves it gets its crystal, and no pillar holds two. |
 
 `anti_cheese.py` covers the three section 7 boss rules (#197), each switched on alone through
 `config.yml` and `/asr reload`:

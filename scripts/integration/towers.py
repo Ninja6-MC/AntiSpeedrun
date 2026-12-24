@@ -3,10 +3,10 @@
 Runs the world's first dragon fight, so it comes before the anti-cheese probes, which win it. With
 boss-scaling on, a multiplier of 1.0 and reset-towers-on-scale on, both players enter the End: the
 party of two earns one extra dragon. During the countdown every crystal is destroyed, one bar of a
-caged pillar is broken and another is replaced by a player's glass block, and the helper stands on
+caged pillar is broken and another is replaced by a player's end stone, and the helper stands on
 an uncaged pillar's top, boxed in barriers so the dragon cannot knock them off. Until the extra
 dragon spawns nothing is restored (the control). Then every free pillar has its crystal back, the
-broken bar is back and the glass is still there, while the occupied pillar waits; it gets its
+broken bar is back and the end stone is still there, while the occupied pillar waits; it gets its
 crystal once the helper leaves, and no pillar ever holds two.
 """
 
@@ -58,8 +58,8 @@ class TowerProbes(Probes):
                               "true" if on else "false")
         self.reload(edit)
 
-    def block_is(self, x, y, z, block):
-        """Whether the End block at a point is block, read by the probe plugin on its region.
+    def block_at(self, x, y, z):
+        """The material name of the End block at a point, read by the probe plugin on its region.
 
         Folia cannot run `execute if block` from the console, which belongs to no region.
         """
@@ -68,7 +68,10 @@ class TowerProbes(Probes):
                                   rf"ASRPROBE container query={query} (?:block=(?P<block>\S+)|unknown-world)")
         if match.group("block") is None:
             raise ProbeError("the probe plugin knows no End world")
-        return match.group("block") == block.upper()
+        return match.group("block")
+
+    def block_is(self, x, y, z, block):
+        return self.block_at(x, y, z) == block.upper()
 
     def setblock(self, x, y, z, block):
         # fill, not setblock: the arena helper has fill working from Folia's console.
@@ -116,8 +119,10 @@ class TowerProbes(Probes):
         cx, cz = cage
         ch = self.pillars[cage]
         broken = (cx - 2, ch + 1, cz)
-        glass = (cx + 2, ch + 2, cz)
-        if not self.block_is(*broken, "iron_bars") or not self.block_is(*glass, "iron_bars"):
+        # A block a player could place that is in #minecraft:dragon_immune, as iron bars are. The
+        # dragon flies through the pillars and destroys anything else there, glass included.
+        placed = (cx + 2, ch + 2, cz)
+        if not self.block_is(*broken, "iron_bars") or not self.block_is(*placed, "iron_bars"):
             raise ProbeError(f"the caged pillar at {cage} has no vanilla cage to break")
         occupied = min(open_, key=lambda centre: self.pillars[centre])
         ox, oz = occupied
@@ -131,7 +136,7 @@ class TowerProbes(Probes):
         # The party wrecks the towers during the countdown.
         self.run(f"execute in {END} run kill @e[type=minecraft:end_crystal]")
         self.setblock(*broken, "air")
-        self.setblock(*glass, "glass")
+        self.setblock(*placed, "end_stone")
         # The helper stands on the open pillar's bedrock, boxed in so the dragon cannot move them.
         self.run(f"execute in {END} run fill {ox - 1} {oh + 1} {oz - 1} {ox + 1} {oh + 3} {oz + 1} "
                  f"minecraft:barrier")
@@ -164,8 +169,9 @@ class TowerProbes(Probes):
                            all(count == 1 for count in free.values()), f"crystals {after}")
         self.results.check(RULE, "the broken cage bar is rebuilt", self.block_is(*broken, "iron_bars"),
                            f"bar at {broken}")
-        self.results.check(RULE, "a player's block in the cage is kept", self.block_is(*glass, "glass"),
-                           f"glass at {glass}")
+        kept = self.block_at(*placed)
+        self.results.check(RULE, "a player's block in the cage is kept", kept == "END_STONE",
+                           f"{kept} at {placed}")
 
         time.sleep(3)
         held = self.crystals(occupied)
