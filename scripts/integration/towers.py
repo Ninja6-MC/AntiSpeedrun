@@ -58,8 +58,8 @@ class TowerProbes(Probes):
                               "true" if on else "false")
         self.reload(edit)
 
-    def block_is(self, x, y, z, block):
-        """Whether the End block at a point is block, read by the probe plugin on its region.
+    def block_at(self, x, y, z):
+        """The material name of the End block at a point, read by the probe plugin on its region.
 
         Folia cannot run `execute if block` from the console, which belongs to no region.
         """
@@ -68,7 +68,10 @@ class TowerProbes(Probes):
                                   rf"ASRPROBE container query={query} (?:block=(?P<block>\S+)|unknown-world)")
         if match.group("block") is None:
             raise ProbeError("the probe plugin knows no End world")
-        return match.group("block") == block.upper()
+        return match.group("block")
+
+    def block_is(self, x, y, z, block):
+        return self.block_at(x, y, z) == block.upper()
 
     def setblock(self, x, y, z, block):
         # fill, not setblock: the arena helper has fill working from Folia's console.
@@ -166,8 +169,9 @@ class TowerProbes(Probes):
                            all(count == 1 for count in free.values()), f"crystals {after}")
         self.results.check(RULE, "the broken cage bar is rebuilt", self.block_is(*broken, "iron_bars"),
                            f"bar at {broken}")
-        self.results.check(RULE, "a player's block in the cage is kept", self.block_is(*placed, "end_stone"),
-                           f"end stone at {placed}")
+        kept = self.block_at(*placed)
+        self.results.check(RULE, "a player's block in the cage is kept", kept == "END_STONE",
+                           f"{kept} at {placed}")
 
         time.sleep(3)
         held = self.crystals(occupied)
