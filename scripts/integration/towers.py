@@ -3,10 +3,10 @@
 Runs the world's first dragon fight, so it comes before the anti-cheese probes, which win it. With
 boss-scaling on, a multiplier of 1.0 and reset-towers-on-scale on, both players enter the End: the
 party of two earns one extra dragon. During the countdown every crystal is destroyed, one bar of a
-caged pillar is broken and another is replaced by a player's glass block, and the helper stands on
+caged pillar is broken and another is replaced by a player's end stone, and the helper stands on
 an uncaged pillar's top, boxed in barriers so the dragon cannot knock them off. Until the extra
 dragon spawns nothing is restored (the control). Then every free pillar has its crystal back, the
-broken bar is back and the glass is still there, while the occupied pillar waits; it gets its
+broken bar is back and the end stone is still there, while the occupied pillar waits; it gets its
 crystal once the helper leaves, and no pillar ever holds two.
 """
 
