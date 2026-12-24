@@ -35,7 +35,7 @@ succeed:
 | :--- | :--- |
 | `portals` | An ineligible player walks into a Nether portal (stays in the Overworld and is told why); an eligible one reaches the Nether. |
 | `credit_unlock` | With no reload or rejoin, `/asr credit grant` of the Nether credit announces the Nether to the online player and lets them through the portal; revoking it refuses them again (#216). |
-| `vehicles` | The same, riding a boat steered into the portal. |
+| `vehicles` | The same, riding a boat steered into the portal. On Folia, also with the first return made to fail by keeping the rider in the boat; the retry must return them (#315). |
 | `operator` | An operator holds no bypass node, is refused at the portal and cannot pick up a diamond. |
 | `bypass` | `/asr bypass` lets an ineligible player through the portal and pick up a diamond; revoked, and once a 5-second grant expires, both are refused again. |
 | `teleports` | Vanilla console, real loopback RCON and operator `/tp` commands and `expectTeleport` vouchers are honoured. Actual remote events dispatched through Bukkit cover allowed, cancelled and permission-denied senders. Unannounced plugin teleports for ineligible players are refused on Paper and returned on Folia, also when the player is moved across the Nether before the return runs (#315); eligibility and bypass controls succeed. Turning `gate-plugin-teleports` off restores Paper's exemption while Folia still checks arrivals. |

@@ -462,8 +462,10 @@ teleports; Folia still checks arrivals because it does not fire the teleport eve
 
 Logging into a locked Nether or End, or respawning at a Nether anchor without
 qualifying or a waiver, returns the player to safe ground at an actual Overworld
-spawn. Join checks run after progression initialization. A later move, logout,
-unlock or waiver cancels a pending return.
+spawn. Join checks run after progression initialization. A logout, unlock or waiver
+cancels a pending return. So does a later teleport on Paper; on Folia only one to another
+world does. A return that fails, for example because the player is dead or another plugin
+cancels it, is logged once and tried again every second until it succeeds.
 
 ### 7.5 An item cannot be picked up
 

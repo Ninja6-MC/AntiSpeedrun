@@ -61,6 +61,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   moved inside that world before the return runs. Folia re-adds a player it moves between
   regions, including boat passengers it finds far from their boat, and that cancelled the
   pending return and left the player in the locked dimension (#315).
+- A return from a locked dimension that fails is tried again every second instead of only
+  being logged, so a player who is dead, held in a vehicle or stopped by another plugin does
+  not stay there (#315). A death another plugin cancels no longer drops a pending return.
 - A dispenser retains gated armor refused for an unqualified player, including on
   servers that fall back to dropping armor after an equip refusal.
 - RCON cross-dimension teleport commands now receive the same destination-bound,

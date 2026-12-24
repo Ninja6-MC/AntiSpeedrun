@@ -299,8 +299,10 @@ const ops = {
     const vehicle = bot.nearestEntity((entity) => entity.name && entity.name.includes(name))
     if (!vehicle) throw new Error(`no ${name} in view`)
     bot.mount(vehicle)
-    for (let i = 0; i < 30 && !bot.vehicle; i++) await sleep(100)
-    if (!bot.vehicle) throw new Error(`could not board the ${vehicle.name}`)
+    // Wait for this vehicle, not any: mineflayer keeps the last one in bot.vehicle after a change of
+    // world, and drive would then steer from that vehicle's old position.
+    for (let i = 0; i < 30 && bot.vehicle !== vehicle; i++) await sleep(100)
+    if (bot.vehicle !== vehicle) throw new Error(`could not board the ${vehicle.name}`)
     return { vehicle: vehicle.name }
   },
 

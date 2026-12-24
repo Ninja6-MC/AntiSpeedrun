@@ -114,6 +114,9 @@ public final class ProgressionGateListener implements Listener {
      */
     public static final String BYPASS_PERMISSION = "antispeedrun.bypass.gates";
 
+    /** How long a refused player's return waits before it is tried again after failing. */
+    private static final long RETURN_RETRY_TICKS = 20L;
+
     /**
      * The teleport causes this plugin will cancel across a dimension boundary.
      *
@@ -286,6 +289,8 @@ public final class ProgressionGateListener implements Listener {
     /** One arrival. Compared by identity; {@code refused} while a return for it is pending. */
     private static final class Arrival {
         private volatile boolean refused;
+        /** Whether a failed return for this arrival has been logged, so its retries stay quiet. */
+        private volatile boolean failureLogged;
     }
 
     /** Arrivals this listener is returning, for the reinforcement window to skip (#209). */
@@ -997,8 +1002,11 @@ public final class ProgressionGateListener implements Listener {
         forgetArrival(event.getPlayer());
     }
 
-    /** Folia's async respawn does not fire PlayerRespawnEvent, even at a same-world anchor. */
-    @EventHandler(priority = EventPriority.MONITOR)
+    /**
+     * Folia's async respawn does not fire PlayerRespawnEvent, even at a same-world anchor. A
+     * cancelled death leaves the player where they were, so it must not end a pending return.
+     */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onDeath(PlayerDeathEvent event) {
         // Its next EntityAddToWorldEvent must be a fresh entry rather than a same-world move.
         // A voucher from the previous life must not authorize that respawn either.
@@ -1070,6 +1078,12 @@ public final class ProgressionGateListener implements Listener {
      * world's logical height so that a deep Nether spawn is not resolved onto the roof. The
      * arithmetic lives there rather than here because it is the one part of this method a test can
      * reach without a running server.
+     *
+     * <p>A return that fails is tried again every {@link #RETURN_RETRY_TICKS} for as long as the
+     * arrival is current, because nothing else judges the player again while they stay in the
+     * world (#315). A teleport is refused to a player who is dead, or whose vehicle would not let
+     * them go, and another plugin may cancel it. Every attempt repeats the checks, so a
+     * player who qualifies, is waived, leaves or dies ends the retries.
      */
     private void returnToSpawn(Player player, World world, World arrivedIn, Arrival token,
                                DimensionUnlock dimension) {
@@ -1104,10 +1118,19 @@ public final class ProgressionGateListener implements Listener {
                 DimensionGateRules.gatedDestination(kindOf(arrivedIn), kindOf(world), config)
                         .ifPresent(gate -> noteDecision(player, gate, world));
                 player.teleportAsync(destination).whenComplete((moved, failure) -> {
-                    if (failure != null || !Boolean.TRUE.equals(moved)) {
-                        plugin.getLogger().log(Level.WARNING,
-                                "Could not return " + player.getName() + " from a locked dimension.", failure);
+                    if (failure == null && Boolean.TRUE.equals(moved)) {
+                        return;
                     }
+                    if (!token.failureLogged) {
+                        token.failureLogged = true;
+                        plugin.getLogger().log(Level.WARNING, "Could not return " + player.getName()
+                                + " from a locked dimension; trying again until it succeeds.", failure);
+                    }
+                    player.getScheduler().runDelayed(plugin, retry -> {
+                        if (currentArrival(player, arrivedIn, token)) {
+                            returnToSpawn(player, world, arrivedIn, token, dimension);
+                        }
+                    }, null, RETURN_RETRY_TICKS);
                 });
             }, null);
         });
