@@ -53,6 +53,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   probes now run on Paper 26.3, Folia 26.3 and Paper 26.4.1 as well.
 - A player found beyond the outer End boundary with no remembered position inside is
   returned to standing ground beside the exit portal instead of the boundary's edge.
+- CI runs the gameplay probes of each server as two parallel jobs, `progression` and
+  `endgame`, because one run had come within two minutes of its time limit.
 
 ### Fixed
 - On Folia a player refused entry to the Nether or the End is still returned when they are
@@ -100,8 +102,6 @@ default. Existing dimension gates and configured item requirements continue to a
   the separate, commented `totem-tier` example is enabled.
 - Full gameplay probes have a bounded 40-minute default, with a 45-minute CI step and
   55-minute job for cleanup and uploads. Focused runs retain `--deadline` overrides.
-- CI runs the gameplay probes of each server as two parallel jobs, `progression` and
-  `endgame`, because one run had come within two minutes of its time limit.
 
 ### Fixed
 - GitHub draft creation names the existing release tag without `target_commitish`,

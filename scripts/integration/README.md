@@ -10,8 +10,9 @@ carried. A server that merely boots proves none of that; the `Server Boot` CI le
 CI runs every probe on every pull request (`Gameplay Probes` in `.github/workflows/ci.yml`)
 against the plugin jar that run built, on Paper 26.2, 26.3 and 26.4.1, Folia 26.2 and 26.3, and
 Paper 1.21.11. Each server runs the two suites in `run.py` (`SUITES`: `progression` and
-`endgame`) as separate jobs; `--suite <name>` runs one by hand. A failing leg uploads `results.json`, `client.log` and `server.log` as an
-artifact. Run it by hand for any other server version before claiming a rule works there.
+`endgame`) as separate jobs; `--suite <name>` runs one by hand. A failing leg uploads
+`results.json`, `client.log` and `server.log` as an artifact. Run it by hand for any other
+server version before claiming a rule works there.
 
 Minecraft 26.3 and newer need mineflayer 4.39.1 or later, which `client/package.json` pins.
 4.39.0 is kicked about 2 seconds after joining with
@@ -220,7 +221,7 @@ Everything lands in `--workdir`. Each run rebuilds `server/` from scratch and de
 earlier `results.json` before it starts; `cache/` (the pinned Via jars) is kept:
 
 * `results.json`: the platform, server build, the embedded AntiSpeedrun version, the client
-  version, requested and actual world seed, every check with its evidence, and notes;
+  version, requested and actual world seed, the suite if one was chosen, every check with its evidence, and notes;
 * `server/server.log`: the full console log, `ASRPROBE` lines included;
 * `client.log`: the scripted player's own output, including what it was told; `helper.log`
   is the same for `AsrHelper`.
