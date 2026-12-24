@@ -15,7 +15,8 @@ import run as integration_run  # noqa: E402
 
 
 class IntegrationDeadlineTest(unittest.TestCase):
-    def run_harness(self, deadline=None, expire=False, process_state="running", seed=None):
+    def run_harness(self, deadline=None, expire=False, process_state="running", seed=None,
+                    selection=("--probe", "evoker_totems")):
         server, client, timer = mock.MagicMock(), mock.MagicMock(), mock.Mock()
         server.__enter__.return_value = server
         client.__enter__.return_value = client
@@ -45,7 +46,7 @@ class IntegrationDeadlineTest(unittest.TestCase):
                 module.run_all.side_effect = interrupted
             args = ["--server-jar", "server.jar", "--plugin-jar", "plugin.jar",
                     "--probe-jar", "probe.jar", "--client-version", "1.21.11",
-                    "--workdir", workdir, "--probe", "evoker_totems"]
+                    "--workdir", workdir, *selection]
             if deadline is not None:
                 args += ["--deadline", str(deadline)]
             if seed is not None:
@@ -93,6 +94,16 @@ class IntegrationDeadlineTest(unittest.TestCase):
         self.assertEqual(deadline, 60)
         self.assertEqual(status, 0)
         self.assertTrue(summary["passed"])
+
+    def test_a_suite_runs_only_its_modules(self):
+        module, other = (SimpleNamespace(run_all=mock.Mock()) for _ in range(2))
+        with mock.patch.dict(integration_run.SUITES, {"progression": (module,), "endgame": (other,)}):
+            status, summary, _, _, _ = self.run_harness(selection=["--suite", "progression"])
+        self.assertEqual(status, 0)
+        self.assertEqual(summary["suite"], "progression")
+        module.run_all.assert_called_once()
+        self.assertEqual(module.run_all.call_args.args[-1], integration_run.PROBES)
+        other.run_all.assert_not_called()
 
     def test_expiry_kills_live_processes_and_writes_failing_result(self):
         status, summary, _, client, server = self.run_harness(deadline=1, expire=True)

@@ -100,6 +100,8 @@ default. Existing dimension gates and configured item requirements continue to a
   the separate, commented `totem-tier` example is enabled.
 - Full gameplay probes have a bounded 40-minute default, with a 45-minute CI step and
   55-minute job for cleanup and uploads. Focused runs retain `--deadline` overrides.
+- CI runs the gameplay probes of each server as two parallel jobs, `progression` and
+  `endgame`, because one run had come within two minutes of its time limit.
 
 ### Fixed
 - GitHub draft creation names the existing release tag without `target_commitish`,

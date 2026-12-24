@@ -276,12 +276,12 @@ jobs:
           if-no-files-found: warn
 
   gameplay-probes:
-    name: Gameplay Probes (${{ matrix.platform }} ${{ matrix.minecraft }})
+    name: Gameplay Probes (${{ matrix.server.platform }} ${{ matrix.server.minecraft }}, ${{ matrix.suite }})
     runs-on: ubuntu-latest
     needs: build
-    # The collection suite exhausted the former 25-minute budget before Totems were added.
-    # The harness now bounds its run at 40 minutes; the 45-minute step leaves cleanup/report
-    # headroom, and this job leaves another 10 minutes for setup and result/log uploads.
+    # Every probe on one server took 38 to 39 of the harness's 40 minutes, so each server runs the
+    # suites in run.py's SUITES as separate jobs, about 20 minutes each. The 45-minute step leaves
+    # cleanup/report headroom, and this job another 10 minutes for setup and result/log uploads.
     timeout-minutes: 55
 
     # The real-server gameplay probes (scripts/integration/README.md, #58): a scripted player
@@ -296,7 +296,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
+        suite: [progression, endgame]
+        server:
           - { platform: paper, minecraft: '26.2', build: 129, java: '25', client: '26.1', via: true, sha256: b1d8f6bfa1b6101fa8e947b53041cb3bdf5540e7b83b6547ca19ba7edefeb083 }
           - { platform: paper, minecraft: '1.21.11', build: 132, java: '21', client: '1.21.11', via: false, sha256: 5ffef465eeeb5f2a3c23a24419d97c51afd7dbb4923ff42df9a3f58bba1ccfba }
           - { platform: folia, minecraft: '26.2', build: 7, java: '25', client: '26.1', via: true, sha256: 128a634192261cd38bb4a5dc54075018a0f896fd6c6f529e37dca6e99e32b3b3 }
@@ -311,10 +312,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Set up Java ${{ matrix.java }}
+      - name: Set up Java ${{ matrix.server.java }}
         uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
         with:
-          java-version: ${{ matrix.java }}
+          java-version: ${{ matrix.server.java }}
           distribution: 'temurin'
 
       - name: Set up Node
@@ -341,18 +342,18 @@ jobs:
 
       # A restored jar is only used once its bytes match the pin; anything else is fetched again
       # through fetch-server.py, which checks the pin against both the API and the download.
-      - name: Cache ${{ matrix.platform }} ${{ matrix.minecraft }}
+      - name: Cache ${{ matrix.server.platform }} ${{ matrix.server.minecraft }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: server-cache
-          key: server-${{ matrix.platform }}-${{ matrix.minecraft }}-${{ matrix.build }}-${{ matrix.sha256 }}
+          key: server-${{ matrix.server.platform }}-${{ matrix.server.minecraft }}-${{ matrix.server.build }}-${{ matrix.server.sha256 }}
 
-      - name: Download ${{ matrix.platform }} ${{ matrix.minecraft }}
+      - name: Download ${{ matrix.server.platform }} ${{ matrix.server.minecraft }}
         env:
-          PLATFORM: ${{ matrix.platform }}
-          MINECRAFT: ${{ matrix.minecraft }}
-          BUILD: ${{ matrix.build }}
-          SHA256: ${{ matrix.sha256 }}
+          PLATFORM: ${{ matrix.server.platform }}
+          MINECRAFT: ${{ matrix.server.minecraft }}
+          BUILD: ${{ matrix.server.build }}
+          SHA256: ${{ matrix.server.sha256 }}
         run: |
           mkdir -p server-cache
           if [ -f server-cache/server.jar ] && echo "$SHA256  server-cache/server.jar" | sha256sum -c --quiet; then
@@ -366,7 +367,7 @@ jobs:
       # run.py keeps <workdir>/cache between runs and checks every Via jar against its pinned
       # SHA-256 on each use, cached or not; the key follows run.py, where the pins live.
       - name: Cache ViaVersion and ViaBackwards
-        if: matrix.via
+        if: matrix.server.via
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: probes/cache
@@ -379,15 +380,16 @@ jobs:
         timeout-minutes: 45
         env:
           PLUGIN_JAR: dist/AntiSpeedrun-${{ needs.build.outputs.version }}.jar
-          CLIENT: ${{ matrix.client }}
-          VIA: ${{ matrix.via }}
-          LABEL: ${{ matrix.platform }} ${{ matrix.minecraft }} build ${{ matrix.build }}
+          CLIENT: ${{ matrix.server.client }}
+          VIA: ${{ matrix.server.via }}
+          SUITE: ${{ matrix.suite }}
+          LABEL: ${{ matrix.server.platform }} ${{ matrix.server.minecraft }} build ${{ matrix.server.build }}, ${{ matrix.suite }}
         run: |
           via=()
           if [ "$VIA" = true ]; then via=(--via); fi
           python3 scripts/integration/run.py --server-jar server-cache/server.jar \
             --plugin-jar "$PLUGIN_JAR" --probe-jar dist/AntiSpeedrunProbe.jar \
-            --client-version "$CLIENT" "${via[@]}" --workdir probes --label "$LABEL"
+            --client-version "$CLIENT" "${via[@]}" --suite "$SUITE" --workdir probes --label "$LABEL"
 
       - name: Summarise Probe Results
         if: always() && hashFiles('probes/results.json') != ''
@@ -412,7 +414,7 @@ jobs:
         if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: gameplay-probes-${{ matrix.platform }}-${{ matrix.minecraft }}
+          name: gameplay-probes-${{ matrix.server.platform }}-${{ matrix.server.minecraft }}-${{ matrix.suite }}
           path: |
             probes/results.json
             probes/client.log
