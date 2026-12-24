@@ -221,7 +221,8 @@ Everything lands in `--workdir`. Each run rebuilds `server/` from scratch and de
 earlier `results.json` before it starts; `cache/` (the pinned Via jars) is kept:
 
 * `results.json`: the platform, server build, the embedded AntiSpeedrun version, the client
-  version, requested and actual world seed, the suite if one was chosen, every check with its evidence, and notes;
+  version, requested and actual world seed, the suite if one was chosen, every check with its
+  evidence, and notes;
 * `server/server.log`: the full console log, `ASRPROBE` lines included;
 * `client.log`: the scripted player's own output, including what it was told; `helper.log`
   is the same for `AsrHelper`.
