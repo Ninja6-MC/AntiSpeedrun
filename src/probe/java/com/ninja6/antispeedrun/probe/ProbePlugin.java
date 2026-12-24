@@ -185,8 +185,9 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
             noDrops.set(args[1]);
             log("nodrops armed=" + args[1]);
         } else if (args.length == 2 && args[0].equals("hold")) {
-            holdInVehicle.set(args[1]);
-            log("hold armed=" + args[1]);
+            boolean off = args[1].equals("off");
+            holdInVehicle.set(off ? null : args[1]);
+            log(off ? "hold off" : "hold armed=" + args[1]);
         } else if (args.length == 3 && args[0].equals("npc") && (args[2].equals("on") || args[2].equals("off"))) {
             npc(args[1], args[2].equals("on"));
         } else if (args.length == 4 && args[0].equals("explored")
@@ -209,7 +210,7 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
                     + "| remote-event <player> <world> <x> <y> <z> <allowed|cancelled|denied> "
                     + "| near|remove <dimension> <x> <y> <z> <radius> <entity-type> <item-or-any> <query> "
                     + "| credits <player> <query> | container <dimension> <x> <y> <z> <query> "
-                    + "| loot <material> <count> | loot off | nodrops <player> | hold <player> | npc <player> on|off "
+                    + "| loot <material> <count> | loot off | nodrops <player> | hold <player>|off | npc <player> on|off "
                     + "| advancement <player> <key> <query> | explored <player> show|clear <query> "
                     + "| structure <dimension> <structure> <x> <z> <query> "
                     + "| enter <player> <dimension> <structure> <x> <z> <query> "

@@ -322,8 +322,12 @@ class GateProbes(Probes):
             # cannot be teleported, so the first return fails and only a retry can succeed (#315).
             mark = self.server.mark()
             self.server.query(f"asrprobe hold {self.player}", r"ASRPROBE hold armed=\S+")
-            self.portal_case(rule, "an ineligible player whose first return from the Nether fails", False,
-                             vehicle=True)
+            try:
+                self.portal_case(rule, "an ineligible player whose first return from the Nether fails",
+                                 False, vehicle=True)
+            finally:
+                # A hold the case never used would cancel an exit in a later probe.
+                self.server.query("asrprobe hold off", r"ASRPROBE hold off")
             held = self.server.lines_since(mark, r"ASRPROBE hold player=")
             failed = self.server.lines_since(mark, r"Could not return \S+ from a locked dimension")
             self.results.check(rule, "control: the first return failed, and was logged once",
