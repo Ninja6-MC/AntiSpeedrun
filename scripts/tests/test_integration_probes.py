@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 import sys
 import unittest
 from unittest import mock
@@ -305,6 +306,22 @@ class ModuleTest(unittest.TestCase):
     def test_probe_names_are_unique_across_modules(self):
         names = [name for module in integration_run.MODULES for name in module.PROBES]
         self.assertEqual(len(names), len(set(names)))
+
+    def test_ci_runs_every_suite_on_every_server(self):
+        workflow = (Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        gameplay = workflow.split("  gameplay-probes:\n", 1)[1]
+        suites = re.search(r"^        suite: \[([^\]]+)\]$", gameplay, re.M)[1].split(", ")
+        self.assertEqual(suites, list(integration_run.SUITES))
+        self.assertNotRegex(gameplay, r"(?m)^        (?:include|exclude):")
+        self.assertIn('--suite "$SUITE"', gameplay)
+        self.assertIn("SUITE: ${{ matrix.suite }}", gameplay)
+
+    def test_every_probe_module_is_in_one_suite(self):
+        harness = Path(integration_run.__file__).parent
+        on_disk = {path.stem for path in harness.glob("*.py")
+                   if re.search(r"(?m)^PROBES = ", path.read_text(encoding="utf-8")) and path.stem != "run"}
+        in_suites = [module.__name__ for suite in integration_run.SUITES.values() for module in suite]
+        self.assertEqual(sorted(in_suites), sorted(on_disk))
 
     def test_the_results_class_is_shared(self):
         self.assertIs(anti_cheese.Results, probes.Results)

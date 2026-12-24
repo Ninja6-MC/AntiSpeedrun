@@ -9,8 +9,10 @@ carried. A server that merely boots proves none of that; the `Server Boot` CI le
 
 CI runs every probe on every pull request (`Gameplay Probes` in `.github/workflows/ci.yml`)
 against the plugin jar that run built, on Paper 26.2, 26.3 and 26.4.1, Folia 26.2 and 26.3, and
-Paper 1.21.11; a failing leg uploads `results.json`, `client.log` and `server.log` as an
-artifact. Run it by hand for any other server version before claiming a rule works there.
+Paper 1.21.11. Each server runs the two suites in `run.py` (`SUITES`: `progression` and
+`endgame`) as separate jobs; `--suite <name>` runs one by hand. A failing leg uploads
+`results.json`, `client.log` and `server.log` as an artifact. Run it by hand for any other
+server version before claiming a rule works there.
 
 Minecraft 26.3 and newer need mineflayer 4.39.1 or later, which `client/package.json` pins.
 4.39.0 is kicked about 2 seconds after joining with
@@ -219,7 +221,8 @@ Everything lands in `--workdir`. Each run rebuilds `server/` from scratch and de
 earlier `results.json` before it starts; `cache/` (the pinned Via jars) is kept:
 
 * `results.json`: the platform, server build, the embedded AntiSpeedrun version, the client
-  version, requested and actual world seed, every check with its evidence, and notes;
+  version, requested and actual world seed, the suite if one was chosen, every check with its
+  evidence, and notes;
 * `server/server.log`: the full console log, `ASRPROBE` lines included;
 * `client.log`: the scripted player's own output, including what it was told; `helper.log`
   is the same for `AsrHelper`.
@@ -232,6 +235,10 @@ by default), including server startup and every collection-credit probe. When it
 the server and client are killed and the run reports a failing deadline result. Both are
 also killed on any exception. Focused runs can select a shorter bound, for example
 `--probe evoker_totems --deadline 600`.
+
+One suite takes about 20 minutes in CI, and every suite in one run 38 to 39, so give a full run
+by hand a longer `--deadline`. Add a new module to one suite. It may rely on state only from
+modules in the same suite, because the others run on another server.
 
 CI gives the gameplay step 45 minutes, leaving five minutes beyond the harness budget for
 cleanup and reporting. Its 55-minute job limit leaves another ten minutes around that

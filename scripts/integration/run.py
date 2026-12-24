@@ -64,8 +64,15 @@ DEFAULT_SEED = "1"
 # run next, in an End the anti-cheese probes have already loaded, and the respawn probes after
 # them, because they leave a respawned fight behind. The custom gate probes run last, because
 # their final case restarts the server.
-MODULES = (presentation, gates, credits, potions, trims, elytra, shulkers, evokers, towers,
-           anti_cheese, outer_end, dragon_respawn, custom_gates)
+#
+# CI runs each suite as its own job on a fresh server, so a module may rely on an earlier one
+# only inside its suite. A run without --suite plays every suite in this order on one server.
+SUITES = {
+    "progression": (presentation, gates, credits, potions),
+    "endgame": (trims, elytra, shulkers, evokers, towers, anti_cheese, outer_end, dragon_respawn,
+                custom_gates),
+}
+MODULES = tuple(module for suite in SUITES.values() for module in suite)
 PROBES = tuple(name for module in MODULES for name in module.PROBES)
 SERVER_BUILD = re.compile(r"This server is running (?P<build>[^\r\n]+)")
 PLUGIN_VERSION = re.compile(r"Enabling AntiSpeedrun v(?P<version>\S+)")
@@ -136,8 +143,11 @@ def main(argv=None):
     parser.add_argument("--label", default="server")
     parser.add_argument("--seed", default=DEFAULT_SEED,
                         help="the world seed (default: 1); override to reproduce another world's generation")
-    parser.add_argument("--probe", action="append", choices=PROBES,
-                        help="run only this probe; repeatable (default: all)")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--probe", action="append", choices=PROBES,
+                           help="run only this probe; repeatable (default: all)")
+    selection.add_argument("--suite", choices=tuple(SUITES),
+                           help="run only this suite's probes (default: every suite)")
     args = parser.parse_args(argv)
     if args.stationary_client and args.probe != ["dispensers"]:
         parser.error("--stationary-client requires exactly --probe dispensers")
@@ -151,7 +161,7 @@ def main(argv=None):
 
     results = Results()
     summary = {"label": args.label, "client_version": args.client_version, "via": args.via,
-               "requested_seed": args.seed}
+               "requested_seed": args.seed, "suite": args.suite}
     plugins = [args.plugin_jar, args.probe_jar]
     server = Server(os.path.join(workdir, "server"), args.server_jar, plugins, java=args.java,
                     memory=args.memory, port=args.port,
@@ -187,7 +197,7 @@ def main(argv=None):
             with client:
                 client.wait_event("spawn", 120)
                 server.wait_for(rf"ASRPROBE join name={PLAYER}", 30)
-                for module in MODULES:
+                for module in SUITES[args.suite] if args.suite else MODULES:
                     module.run_all(server, client, PLAYER, results, args.probe or PROBES)
                 client.request("quit", timeout=10)
     except Exception as error:  # noqa: BLE001 - any failure still writes results.json
