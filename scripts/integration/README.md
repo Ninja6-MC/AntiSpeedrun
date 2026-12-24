@@ -8,21 +8,18 @@ carried. A server that merely boots proves none of that; the `Server Boot` CI le
 (`scripts/boot-smoke.py`) cover startup only.
 
 CI runs every probe on every pull request (`Gameplay Probes` in `.github/workflows/ci.yml`)
-against the plugin jar that run built, on Paper 26.2, Paper 1.21.11 and Folia 26.2; a failing
-leg uploads `results.json`, `client.log` and `server.log` as an artifact. Run it by hand for
-any other server version before claiming a rule works there.
+against the plugin jar that run built, on Paper 26.2, 26.3 and 26.4.1, Folia 26.2 and 26.3, and
+Paper 1.21.11; a failing leg uploads `results.json`, `client.log` and `server.log` as an
+artifact. Run it by hand for any other server version before claiming a rule works there.
 
-Paper 26.3 is booted by `Server Boot` but has no probe leg, because no scripted player can
-stay on it yet. A 26.1 mineflayer client through ViaVersion and ViaBackwards 5.12.0, 5.12.1
-or 5.12.2-SNAPSHOT is kicked about 2 seconds after spawn with
-`multiplayer.disconnect.invalid_player_movement`. That happens on a bare Paper 26.3 server
-without AntiSpeedrun as well, and the same setup passes on Paper 26.2 build 129, so it is an
-upstream protocol limitation, not a plugin failure (#235). For the stationary `dispensers` fixture
-only, `--probe dispensers --stationary-client` suppresses those older-client movement packets;
-server teleports place the player and actual redstone drives dispensing. This validates dispenser
-outcomes on 26.3, without establishing movement compatibility or enabling a full gameplay leg.
-The leg is added once a newer mineflayer or Via release lets a client join. The harness already
-sets `white-list=false`, which Paper 26.3 turns on by default.
+Minecraft 26.3 and newer need mineflayer 4.39.1 or later, which `client/package.json` pins.
+4.39.0 is kicked about 2 seconds after joining with
+`multiplayer.disconnect.invalid_player_movement` ("Invalid move player packet received"): on
+Paper 26.3 through ViaVersion 5.12.0, 5.12.1, 5.12.2-SNAPSHOT and 5.13.2, and on Folia 26.3
+and Paper 26.4.1 through 5.13.2 (#240). For a client a server still rejects that way,
+`--probe dispensers --stationary-client` suppresses its movement packets for the stationary
+`dispensers` fixture only: server teleports place the player and actual redstone drives
+dispensing. The harness sets `white-list=false`, which Paper 26.3 turns on by default.
 
 ## What it covers
 
@@ -192,14 +189,14 @@ python3 scripts/integration/run.py --server-jar paper.jar \
 The same command runs a Folia jar (`--project folia`); the harness reads the platform from the
 server's own startup line and records it in `results.json`.
 
-Disposable worlds use seed `1` by default. It provides a real, naturally generated End Ship
-for the collection fixture on the pinned Paper 1.21.11-132, Paper 26.2-129 and Folia 26.2-7
-servers. `--seed <value>` overrides it for reproductions; the requested seed and the actual
-seed reported by the server are written to `results.json`. The fixture records each located
-city, its loaded bounds and the selected generation-marked frame. It waits for frame evidence
-within a bounded eight-second window rather than sleeping after a frame has already appeared.
-Unsuccessful cities release their forced chunks immediately; the selected city and frame
-areas remain loaded until every collection control finishes, then both are released.
+Disposable worlds use seed `1` by default. It provides a real, naturally generated End Ship for
+the collection fixture on every server pinned in the `Gameplay Probes` matrix. `--seed <value>`
+overrides it for reproductions; the requested seed and the actual seed reported by the server
+are written to `results.json`. The fixture records each located city, its loaded bounds and the
+selected generation-marked frame. It waits for frame evidence within a bounded eight-second
+window rather than sleeping after a frame has already appeared. Unsuccessful cities release
+their forced chunks immediately; the selected city and frame areas remain loaded until every
+collection control finishes, then both are released.
 
 A seed override can legitimately make the natural-ship fixture unavailable. For example,
 `--seed -2715710956452478949 --probe elytra_collection` exhausts eight genuinely shipless
@@ -211,7 +208,7 @@ treated as unavailable terrain. No qualifying frame is summoned or marked by the
 `--client-version` must be a version mineflayer supports. For a newer server, pass the newest
 one it has and add `--via`: the harness then fetches the pinned ViaVersion and ViaBackwards
 releases from Hangar, checks their SHA-256 and installs them on the test server so the
-older client can join. For Paper and Folia 26.2 that is `--client-version 26.1 --via`.
+older client can join. For every server from 26.2 on, that is `--client-version 26.1 --via`.
 
 `--probe <name>` (repeatable) runs a subset; the names are the first column of the gate and
 credit tables above, and `crystal`, `damage_cap` and `bed_anchor` for the anti-cheese rules.

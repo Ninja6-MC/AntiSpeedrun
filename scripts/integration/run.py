@@ -47,12 +47,12 @@ from probes import Probes, Results, disable_natural_spawning  # noqa: E402
 USER_AGENT = "AntiSpeedrun-CI/1.0 (+https://github.com/Ninja6-MC/AntiSpeedrun)"
 # Pinned by version and SHA-256, as Hangar publishes them. Test servers only.
 VIA = (
-    ("ViaVersion-5.12.0.jar",
-     "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.12.0/PAPER/ViaVersion-5.12.0.jar",
-     "c4d512fa9760fa41d17abaedde12aa1f4c9bde920d0a992fe0fc016962f126be"),
-    ("ViaBackwards-5.12.0.jar",
-     "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaBackwards/versions/5.12.0/PAPER/ViaBackwards-5.12.0.jar",
-     "f902f7da7eb99e8bfaf461f80283c4e2750b7d9727e6b508ea4bb9163f55b1db"),
+    ("ViaVersion-5.13.2.jar",
+     "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaVersion/versions/5.13.2/PAPER/ViaVersion-5.13.2.jar",
+     "76868b1f77c0dfafe844120ff8048e26f899b21e3e8e1653111e4ffdff7cf67e"),
+    ("ViaBackwards-5.13.2.jar",
+     "https://hangarcdn.papermc.io/plugins/ViaVersion/ViaBackwards/versions/5.13.2/PAPER/ViaBackwards-5.13.2.jar",
+     "160582b694ceb3353bcaec726bab11570c52b5349e5dec457f2ce8263c00dc85"),
 )
 PLAYER = "AsrProbe"
 # Disposable worlds need the same natural structures on every run; --seed retains reproduction.

@@ -156,11 +156,11 @@ versions, Folia support). Both listings are derived from `SERVER_LEGS` in
 `scripts/release-candidate.py`, which a unit test keeps equal to the `Server Boot` matrix in
 `ci.yml` and the `Candidate Server Boot` matrix in `release-candidate.yml`: every loader or
 platform and every Minecraft version they declare is one the candidate boots on. Today that
-is Paper and Folia on `1.21.4`, `1.21.11` and `26.2`, and Paper alone on `26.3`; moving a pin
-moves the listings with it. Neither distributor takes a version list per loader, so a
-version booted on only one platform is still listed for both: Modrinth names `26.3` beside
-the Folia loader, and Hangar lists it among the Paper versions of a project tagged as
-supporting Folia, although no Folia 26.3 server is booted. The files are:
+is Paper and Folia on `1.21.4`, `1.21.11`, `26.2` and `26.3`, and Paper alone on `26.4.1`;
+moving a pin moves the listings with it. Neither distributor takes a version list per loader,
+so a version booted on only one platform is still listed for both: Modrinth names `26.4.1`
+beside the Folia loader, and Hangar lists it among the Paper versions of a project tagged as
+supporting Folia, although no Folia 26.4.1 server is booted. The files are:
 
 * `AntiSpeedrun-<version>.jar`, the plugin;
 * `AntiSpeedrun-<version>.jar.sha256`, its checksum line;

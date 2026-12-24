@@ -44,6 +44,8 @@ SERVER_LEGS = (
     "paper-26.2",
     "folia-26.2",
     "paper-26.3",
+    "folia-26.3",
+    "paper-26.4.1",
 )
 
 
@@ -152,7 +154,7 @@ def distribution(tag):
     Every declared platform and Minecraft version is derived from SERVER_LEGS, the servers
     the candidate itself boots on, so each one was booted on at least one leg. Neither
     distributor takes versions per loader, so a version booted on only one platform (Paper
-    26.3, with no Folia build) is listed beside every declared platform.
+    26.4.1, with no Folia build) is listed beside every declared platform.
     """
     info = release(tag)
     if info["version"].split(".", 1)[0] == "0" or info["channel"] not in DISTRIBUTOR_CHANNELS:
