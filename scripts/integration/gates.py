@@ -317,6 +317,17 @@ class GateProbes(Probes):
         rule = "dimension gate: boat transit"
         self.progression()
         self.portal_case(rule, "an ineligible player riding a boat into a Nether portal", False, vehicle=True)
+        if self.server.platform == "folia":
+            # Folia lets the boat arrive and then returns its rider. Kept in the boat, the rider
+            # cannot be teleported, so the first return fails and only a retry can succeed (#315).
+            mark = self.server.mark()
+            self.server.query(f"asrprobe hold {self.player}", r"ASRPROBE hold armed=\S+")
+            self.portal_case(rule, "an ineligible player whose first return from the Nether fails", False,
+                             vehicle=True)
+            held = self.server.lines_since(mark, r"ASRPROBE hold player=")
+            failed = self.server.lines_since(mark, r"Could not return \S+ from a locked dimension")
+            self.results.check(rule, "control: the first return failed, and was logged once",
+                               len(held) == 1 and len(failed) == 1, f"held {held}, logged {failed}")
         self.progression(NETHER_GATE)
         self.portal_case(rule, "control: an eligible player riding a boat into a Nether portal", True,
                          vehicle=True)

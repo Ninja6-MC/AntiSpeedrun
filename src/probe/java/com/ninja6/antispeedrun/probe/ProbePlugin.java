@@ -67,6 +67,7 @@ import org.bukkit.event.player.PlayerPortalEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.server.RemoteServerCommandEvent;
 import org.bukkit.event.server.ServerLoadEvent;
+import org.bukkit.event.vehicle.VehicleExitEvent;
 import org.bukkit.event.world.LootGenerateEvent;
 import org.bukkit.generator.structure.GeneratedStructure;
 import org.bukkit.generator.structure.Structure;
@@ -127,6 +128,8 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
 
     /** The player whose next block break has its drops disabled, once; null when not armed. */
     private final AtomicReference<String> noDrops = new AtomicReference<>();
+    /** The player whose next vehicle exit is cancelled, once; null when not armed. */
+    private final AtomicReference<String> holdInVehicle = new AtomicReference<>();
     private final AtomicReference<String> cancelFrame = new AtomicReference<>();
     /** The permission attachment {@code permission} gave each player, to take back on {@code off}. */
     private final Map<UUID, PermissionAttachment> permissions = new ConcurrentHashMap<>();
@@ -181,6 +184,9 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
         } else if (args.length == 2 && args[0].equals("nodrops")) {
             noDrops.set(args[1]);
             log("nodrops armed=" + args[1]);
+        } else if (args.length == 2 && args[0].equals("hold")) {
+            holdInVehicle.set(args[1]);
+            log("hold armed=" + args[1]);
         } else if (args.length == 3 && args[0].equals("npc") && (args[2].equals("on") || args[2].equals("off"))) {
             npc(args[1], args[2].equals("on"));
         } else if (args.length == 4 && args[0].equals("explored")
@@ -203,7 +209,7 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
                     + "| remote-event <player> <world> <x> <y> <z> <allowed|cancelled|denied> "
                     + "| near|remove <dimension> <x> <y> <z> <radius> <entity-type> <item-or-any> <query> "
                     + "| credits <player> <query> | container <dimension> <x> <y> <z> <query> "
-                    + "| loot <material> <count> | loot off | nodrops <player> | npc <player> on|off "
+                    + "| loot <material> <count> | loot off | nodrops <player> | hold <player> | npc <player> on|off "
                     + "| advancement <player> <key> <query> | explored <player> show|clear <query> "
                     + "| structure <dimension> <structure> <x> <z> <query> "
                     + "| enter <player> <dimension> <structure> <x> <z> <query> "
@@ -783,6 +789,17 @@ public final class ProbePlugin extends JavaPlugin implements Listener {
         Bukkit.getPluginManager().callEvent(event);
         log("remote-event mode=" + mode + " cancelled=" + event.isCancelled());
         teleport(new String[]{"teleport", args[1], args[2], args[3], args[4], args[5]});
+    }
+
+    /** Keeps an armed player in their vehicle once, so a teleport that needs them out of it fails (#315). */
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onVehicleExit(VehicleExitEvent event) {
+        String armed = holdInVehicle.get();
+        if (event.getExited() instanceof Player player && player.getName().equals(armed)
+                && holdInVehicle.compareAndSet(armed, null)) {
+            event.setCancelled(true);
+            log("hold player=" + armed + " vehicle=" + name(event.getVehicle()));
+        }
     }
 
     /** Observes actual beacon pulses after the reward gate settles. */
