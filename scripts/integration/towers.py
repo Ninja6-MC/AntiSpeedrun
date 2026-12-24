@@ -116,8 +116,10 @@ class TowerProbes(Probes):
         cx, cz = cage
         ch = self.pillars[cage]
         broken = (cx - 2, ch + 1, cz)
-        glass = (cx + 2, ch + 2, cz)
-        if not self.block_is(*broken, "iron_bars") or not self.block_is(*glass, "iron_bars"):
+        # A block a player could place that is in #minecraft:dragon_immune, as iron bars are. The
+        # dragon flies through the pillars and destroys anything else there, glass included.
+        placed = (cx + 2, ch + 2, cz)
+        if not self.block_is(*broken, "iron_bars") or not self.block_is(*placed, "iron_bars"):
             raise ProbeError(f"the caged pillar at {cage} has no vanilla cage to break")
         occupied = min(open_, key=lambda centre: self.pillars[centre])
         ox, oz = occupied
@@ -131,7 +133,7 @@ class TowerProbes(Probes):
         # The party wrecks the towers during the countdown.
         self.run(f"execute in {END} run kill @e[type=minecraft:end_crystal]")
         self.setblock(*broken, "air")
-        self.setblock(*glass, "glass")
+        self.setblock(*placed, "end_stone")
         # The helper stands on the open pillar's bedrock, boxed in so the dragon cannot move them.
         self.run(f"execute in {END} run fill {ox - 1} {oh + 1} {oz - 1} {ox + 1} {oh + 3} {oz + 1} "
                  f"minecraft:barrier")
@@ -164,8 +166,8 @@ class TowerProbes(Probes):
                            all(count == 1 for count in free.values()), f"crystals {after}")
         self.results.check(RULE, "the broken cage bar is rebuilt", self.block_is(*broken, "iron_bars"),
                            f"bar at {broken}")
-        self.results.check(RULE, "a player's block in the cage is kept", self.block_is(*glass, "glass"),
-                           f"glass at {glass}")
+        self.results.check(RULE, "a player's block in the cage is kept", self.block_is(*placed, "end_stone"),
+                           f"end stone at {placed}")
 
         time.sleep(3)
         held = self.crystals(occupied)
